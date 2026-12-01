@@ -1,3 +1,4 @@
+
 #include "integerb.h"
 
 /* 读一个空白分隔的 token（语义同 std::cin >> s）：无长度上限、无额外拷贝、无静态状态。
@@ -4000,20 +4001,21 @@ floatb floatb::multiply(const floatb& b,int l) const//尝试结果validlehgth=l
 	return ans;
 }
 
-floatb floatb::divide(const floatb& b,int l) const//尝试NUM层面a*base^l/b,尝试结果validlehgth=l
+floatb floatb::divide(const floatb& b,int l) const//尝试NUM层面a*base^(l+flag)/b,尝试结果validlehgth=l
 {
 	if(!b.NUM.num.back()){std::fputs("floatbdiv0", stdout);exit(0);}
 	integer::view aview = getview(), bview = b.getview();
 	int azero=ZERO,bzero=b.ZERO,la = aview.len+azero, lb = bview.len+bzero;
 	if(l>la){l=la;}
 	if(l>lb){l=lb;}
+    bool flag=NUM.num.back()<=b.NUM.num.back();
 	if(l<1){l=1;}
-	floatb ans;ans.EXP=EXP-b.EXP-l;
+	floatb ans;ans.EXP=EXP-b.EXP-(l+flag);
 	int gap=la-l;
 	if(gap>0){aview=leftshiftview(azero,gap);ans.EXP+=gap;}
 	gap=lb-l;
 	if(gap>0){bview=b.leftshiftview(bzero,gap);ans.EXP-=gap;}
-	ans.NUM=divide_core(aview,bview,l,azero,bzero);
+	ans.NUM=divide_core(aview,bview,l+flag,azero+flag,bzero+flag);
 	ans.setvalidlength(l);
 	return ans;
 }
