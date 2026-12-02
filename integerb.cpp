@@ -3867,7 +3867,11 @@ floatb floatb::addorsub(const floatb& a, const floatb& b, bool add,int l)//进�
 	}
 	else if(integer::abssub(ans.NUM.num.data(),ans.NUM.num.size(),bview.ptr,bview.len,bzero-ans.ZERO)<0){ans.NUM.sign*=-1;}
 	while(ans.NUM.num.size()>1&&ans.NUM.num.back()==0){ans.NUM.num.pop_back();}
-	ans.foldzero();
+	if(!ans.NUM.num.back())
+	{
+		ans.ZERO=0;
+	}
+	else{ans.foldzero();}
 	return ans;
 }
 
@@ -3948,7 +3952,7 @@ integer floatb::div_native(const integer::view& a, const integer::view& b,int l,
             now %= n;
         }
     }
-	else{quotient(a, b,l,azero,bzero,ans);}
+	else{quotient(a, b,l,azero+1,bzero+1,ans);}//+1保护,在末位之后的确是精确0语义下的权衡
     ans.sign = a.sign * b.sign;
     while (ans.num.size() > 1 && ans.num.back() == 0) { ans.num.pop_back(); }
 	return ans;
@@ -4055,19 +4059,23 @@ floatb floatb::calpower(int n,int l)const
 	int l0=validlength();
 	if(l>l0){l=l0;}
 	if(l<1){l=1;}
-	c.setvalidlength(l);
-	if(!n||!NUM.num.back()){return c;}
-	floatb a;
-	if(n<0){a=c.divide(*this,l);n=-n;}
-	else{a=*this;a.setvalidlength(l);}
+	bool flag=!n||!NUM.num.back();
+	c.setvalidlength(l+=(!flag));
+	if(flag){return c;}
+	floatb a=from(l);
+	bool neg=n<0;
+	if(neg){n=-n;}
 	floatb ans=n&1?a:c;
 	while (n >>= 1)
 	{
 		a = a.multiply(a,l);
 		if (n & 1) { ans = ans.multiply(a,l); }
 	}
+	if(neg){ans=c/ans;}
+	ans.setvalidlength(--l);
 	return ans;
 }
+
 
 floatb floatb::calroot(int n,int l)const
 {
@@ -4185,7 +4193,7 @@ void floatb::get()
 	*this=floatb(s);
 }
 
-std::string floatb::tostring(int m) const
+std::string floatb::tostring(int m) const//有一定误差
 {
 	if(!NUM.num.back())
 	{
@@ -4359,15 +4367,31 @@ floatb mathb::getpi(int n0)
 }
 int mathb::samelimb(const floatb&a,const floatb&b)
 {
-    if(a.EXP+a.validlength()!=b.EXP+b.validlength()||a.NUM.num.back()!=b.NUM.num.back()){return 0;}
-    const floatb*u=&a,*v=&b;
-    if(a.EXP<b.EXP){std::swap(u,v);}
-    int gap1=u->EXP-v->EXP,vzero;
-    integer::view vview=v->leftshiftview(vzero,gap1),uview=u->getview();
-    int cnt=0,i=vview.len-1,gap=vview.len-uview.len,end=std::max(-1,gap-1);
-    for(;i>end&&vview.ptr[i]==uview.ptr[i-gap];i--,cnt++);
-    if(i==end&&gap==0){cnt+=vzero;}
-    return cnt;
+	int avl=a.validlength(),bvl=b.validlength(),ahexp=a.EXP+avl,bhexp=b.EXP+bvl,aback=a.NUM.num.back(),bback=b.NUM.num.back();
+	bool fail=ahexp!=bhexp||aback!=bback;
+	bool edge=0;
+	if(ahexp==bhexp+1)
+	{
+		avl--;
+		edge|=aback==1&&bback==Bmask;
+	}
+	else if(ahexp+1==bhexp)
+	{
+		bvl--;
+		edge|=aback==Bmask&&bback==1;
+	}
+	if(fail&&!edge){return 0;}
+	floatb c=b-a;
+	int cnt=-c.validlength()+(!c.NUM.num.back());
+	if(a.EXP<b.EXP)
+	{
+		cnt+=bvl;
+	}
+	else
+	{
+		cnt+=avl;
+	}
+    return std::max(cnt,0);
 }
 floatb mathb::agm(floatb a,floatb b,int l)
 {
@@ -4375,7 +4399,7 @@ floatb mathb::agm(floatb a,floatb b,int l)
     if(l>la){l=la;}
     if(l>lb){l=lb;}
     if(l<1){l=1;}
-    int good=samelimb(a,b),need=l+2;
+    int good=samelimb(a,b),need=l+1;
     floatb  two(2,need);
     while(good<need-1)
     {
@@ -4483,7 +4507,7 @@ floatb mathb::ln_useagm(const floatb&a)
 {
 	if(a.NUM.num.back()==0||a.NUM.sign<0){std::fputs("ln", stdout);exit(0);}
 	int l=a.validlength();
-	floatb q=getpi(l).divide(floatb(2,l),l);
+	floatb q=getpi(l+2).divide(floatb(2,l+2),l+2);
 	ll h=(l+a.EXP-1)*Blen,k=l*Blen,m=k/2-h;
 	while((h+m)*2<k){m++;}
 	int q1=m/Blen,r1=m%Blen;
@@ -4491,11 +4515,17 @@ floatb mathb::ln_useagm(const floatb&a)
 	floatb b;
 	b.NUM=a.getview();
 	b.NUM.mul2pow(r1);
-	b.ZERO=a.ZERO;
-	b.EXP=a.EXP+q1;
-	floatb ans=q/agm(floatb(1,l),floatb(4,l).divide(b,l),l);
-	if(m){ans=ans-floatb(m,l+3)*getln2(l+3);}
-	ans.setvalidlength(l);
+	b.ZERO=a.ZERO+1;
+	b.EXP=a.EXP+q1-1;
+	int need=l+1;
+	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
+	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
+	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
+	if(a.absbigger(integer(2),0)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(l>1&&!ans.absbigger(integer(1),1)));}
+	else
+	{
+		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength());
+	}
 	return  ans;
 }
 floatb mathb::exp_bst(const floatb&x,int endexp,int need)
@@ -4524,8 +4554,9 @@ floatb mathb::exp_bst(const floatb&x,int endexp,int need)
 //依然保持输出精度被输入精度钳制
 floatb mathb::exp_usebs(const floatb&a)
 {
-	if(a.getlog()>21){std::fputs("exp", stdout);exit(0);}
-    int l=a.validlength();
+	if(a.getlog()>21||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
+    int l=-a.EXP;
+	if(!a.absbigger(integer(1),1)){l=std::max(floatb::fblen,l);}
 	floatb b;
     int m=std::max((int)(a.getlog()/log(2)+30),0);
     if(m)
@@ -4552,15 +4583,15 @@ floatb mathb::exp_usebs(const floatb&a)
         if(h.NUM.num.back())
         {
             h.EXP=bexp+nextlb;
+			if(h.validlength()+h.EXP<-need-1){break;}
             h.setvalidlength(need);
-            int endexp=-l-2;
-			ans=ans.multiply(exp_bst(h,endexp,need),need);
+			ans=ans.multiply(exp_bst(h,-need-1,need),need);
         }
         gap<<=1;
     }while(lb=nextlb);
     for(int i=0;i<m;i++){ans=ans.multiply(ans,need);}
-    ans.setvalidlength(l);
-	if(a.NUM.sign<0){return floatb(1,l).divide(ans,l);}
+	if(a.NUM.sign<0){ans=floatb(1,l+1).divide(ans,l+1);}
+	ans.setvalidlength(l);
     return ans;
 }
 floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool odd)//atan(m)/m
@@ -4596,13 +4627,18 @@ floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool od
 }
 floatb mathb::atan_usebs(const floatb&x)
 {
-    int l=x.validlength();
     bool flag=x.absbigger(integer(1),0);
     floatb a;
-    if(flag){a=floatb(1,l).divide(x,l);}
+	int l=x.validlength();
+    if(flag)
+	{
+		l=std::min(floatb::fblen,x.EXP+2*l);
+		a=floatb(1,l).divide(x,l);
+	}
     else{a=x;}
     a.NUM.sign=1;
     int m=0;
+	a.setvalidlength(++l);
     while(a.getlog()>-logBase*0.5)
     {
         m++;
@@ -4610,7 +4646,7 @@ floatb mathb::atan_usebs(const floatb&x)
         floatb b=a.multiply(a,l)+one;
         a=a.divide(b.calroot(2,l)+one,l);
     }
-    int endexp=flag?-l-2:a.EXP-1;//flag情形为了维持结果不长于输入会损失一定精度
+    int endexp=a.EXP-1;
     int gap=endexp>-50?100:2,highexp;
     floatb sum(0,3-endexp);
     while(a.NUM.num.back()&&(highexp=a.EXP+a.validlength())>endexp)
@@ -4639,9 +4675,9 @@ floatb mathb::atan_usebs(const floatb&x)
         ans.setvalidlength(l);
     }
     else{ans=sum;}
-    if(flag){ans=mathb::getpi(l)/floatb(2,l)-ans;}
+    if(flag){ans=mathb::getpi(l)/floatb(2,l)-ans;if(l>1&&ans.EXP+ans.validlength()<1){l--;}}
     if(x.NUM.sign<0){ans.NUM.sign=-1;}
-    ans.setvalidlength(l);
+    ans.setvalidlength(--l);
     return ans;
 }
 floatb mathb::sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool odd)
