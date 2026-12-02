@@ -388,7 +388,7 @@ public:
     //1.这里搭了一颗树,必须立即用floatb接收从而触发树从顶部释放,否则不仅树没释放,节点也悬空
     //2.精度传导对a*(b-c)对于b=c采用b-c=base^(min(b.exp,c.exp))理解
     //3.使用表达式树而不是调用函数自动精度管理
-    static int fblen;//fb字符串构造精度(初始精度),fsin,fcos当结果接近1时候长度限值
+    static int fblen;//fb字符串构造精度(初始精度),超越函数输出validlen更长时限值
     integer NUM;
     int EXP = 0;
     int LOW = 0;
@@ -486,4 +486,6 @@ deepseekharness
     · 整数层可放心用
     · floatb 按 validlength()-2 声明精度，不要看 tostring 位数
     · power 避开 (n=0, p=1)
+9.(12-2)
+    通过海量测试验证validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
 */
