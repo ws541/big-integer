@@ -4574,7 +4574,7 @@ floatb mathb::exp_usebs(const floatb&a)
 {
 	if(a.getlog()>20||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
     int l=-a.EXP;
-	if(!a.absbigger(integer(1),1)){l=std::max(floatb::fblen,l);}
+	if(!a.absbigger(integer(1),1)){l=std::min(floatb::fblen,l);}
 	floatb b;
     int m=std::max((int)(a.getlog()/log(2)+30),0);
     if(m)
@@ -4650,7 +4650,7 @@ floatb mathb::atan_usebs(const floatb&x)
 	int l=x.validlength();
     if(flag)
 	{
-		l=std::min(floatb::fblen,x.EXP+2*l);
+		l=std::min(floatb::fblen,x.EXP+2*l);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
 		a=floatb(1,l).divide(x,l);
 	}
     else{a=x;}
@@ -4757,7 +4757,7 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 	{
 		if(another){std::fputs("sincos", stdout);exit(0);}
 		if(returns0){l=a.EXP;}
-		else{l=-l;}//此时限制长度
+		else{l=-l;}//此时限制长度,因归一化到pi/4所以此时接近1
 	}
 	if(l<a.EXP){l=a.EXP;}
 	else{a.clear(l-1);}
