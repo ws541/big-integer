@@ -3720,7 +3720,9 @@ floatb::expr::operator floatb()
 
 void floatb::foldzero()
 {
-    while (LOW + 1 < NUM.num.size() && NUM.num[LOW] == 0) { LOW++, ZERO++; }
+	int ns=NUM.num.size();
+	if(!NUM.num.back()){LOW=ns-1,ZERO=0;return;}
+    while (LOW + 1 < ns&& NUM.num[LOW] == 0) { LOW++, ZERO++; }
 }
 
 void floatb::clear(int lowexp)
@@ -3867,11 +3869,7 @@ floatb floatb::addorsub(const floatb& a, const floatb& b, bool add,int l)//进�
 	}
 	else if(integer::abssub(ans.NUM.num.data(),ans.NUM.num.size(),bview.ptr,bview.len,bzero-ans.ZERO)<0){ans.NUM.sign*=-1;}
 	while(ans.NUM.num.size()>1&&ans.NUM.num.back()==0){ans.NUM.num.pop_back();}
-	if(!ans.NUM.num.back())
-	{
-		ans.ZERO=0;
-	}
-	else{ans.foldzero();}
+	ans.foldzero();
 	return ans;
 }
 
@@ -4241,7 +4239,6 @@ void floatb::print(bool stdendl, int m) const
 }
 bool floatb::absbigger(const floatb&b,bool  equal)const
 {
-	if(!NUM.num.back()){return 0;}
 	int gap=validlength()+EXP-b.validlength()-b.EXP;
 	if(gap){return gap>0;}
 	integer::view  av=getview(),bv=b.getview();
@@ -4401,7 +4398,7 @@ floatb mathb::agm(floatb a,floatb b,int l)
     if(l<1){l=1;}
     int good=samelimb(a,b),need=l+1;
     floatb  two(2,need);
-    while(good<need-1)
+    while(a.NUM.num.back()&&good<need-1)
     {
         if(good*10>need)
         {
@@ -4483,6 +4480,12 @@ floatb mathb::getln2(int n0)
 int mathb::mod_pidiv2(floatb a,floatb&r)
 {
 	if(a.EXP>=0){std::fputs("mod_pidiv2", stdout);exit(0);}
+	floatb flag=integer((ll)(fftpi/4*Base));flag.EXP=-1;
+	if(!a.absbigger(flag,1))
+	{
+		r=a;
+		return 0;
+	}
 	int avl=a.validlength(),aexp=a.EXP,need=avl+2;
 	int gap=need+aexp;
 	bool fake=avl+aexp>0&&gap>0;
@@ -4494,7 +4497,6 @@ int mathb::mod_pidiv2(floatb a,floatb&r)
 	pidiv2.NUM.mul2pow(Blen-1);pidiv2.EXP--;
 	int q=a.intdiv(pidiv2,r).num[0];
 	q*=a.NUM.sign;
-	floatb flag=integer((ll)(fftpi/4*Base));flag.EXP=-1;
 	if(r.absbigger(flag,1))
 	{
 		if(r.NUM.sign>0){r=r-pidiv2;q++;}
@@ -4503,6 +4505,22 @@ int mathb::mod_pidiv2(floatb a,floatb&r)
 	if(fake){r.clear(aexp);}
 	return (q%4+4)&3;//a=q*(pi/2)+r mod 2pi
 }
+/*
+
+#include"integerb.h"
+#include<iostream>
+int main()
+{
+    int test=100,k=20;
+    floatb::fblen=test+k;
+    floatb a=fln(fb(1)+fb(9.4e-234));
+    floatb::fblen=test;
+    floatb b=fln(fb(1)+fb(9.4e-234));
+    std::cout<<mathb::samelimb(a,b)<<" "<<b.validlength()<<"\n";
+    std::cout<<b.NUM.num[b.LOW]<<" "<<a.NUM.num[a.LOW+k]<<"\n";
+    b.print(1,0);
+}
+*/
 floatb mathb::ln_useagm(const floatb&a)
 {
 	if(a.NUM.num.back()==0||a.NUM.sign<0){std::fputs("ln", stdout);exit(0);}
@@ -4554,7 +4572,7 @@ floatb mathb::exp_bst(const floatb&x,int endexp,int need)
 //依然保持输出精度被输入精度钳制
 floatb mathb::exp_usebs(const floatb&a)
 {
-	if(a.getlog()>21||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
+	if(a.getlog()>20||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
     int l=-a.EXP;
 	if(!a.absbigger(integer(1),1)){l=std::max(floatb::fblen,l);}
 	floatb b;
