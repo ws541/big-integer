@@ -4001,12 +4001,16 @@ floatb floatb::divide(const floatb& b,int l) const//尝试NUM层面a*base^(l+fla
 	if(l>la){l=la;}
 	if(l>lb){l=lb;}
 	if(l<1){l=1;}
-	bool flag=NUM.num.back()<=b.NUM.num.back()&&(b.NUM.num.size()>b.LOW+1);//当走quotient路时自动截断t低位
-	floatb ans;ans.EXP=EXP-b.EXP-(l+flag);
+	floatb ans;
+	ans.EXP=EXP-b.EXP-l;
 	int gap=la-l;
 	if(gap>0){aview=leftshiftview(azero,gap);ans.EXP+=gap;}
 	gap=lb-l;
 	if(gap>0){bview=b.leftshiftview(bzero,gap);ans.EXP-=gap;}
+	bool flag=NUM.num.back()<=b.NUM.num.back()&&(bview.len>1);
+	//当走quotient路时自动截断t低位
+	//a*base^l/b如果商l+1位，quotient部分zero+1已经足够,否则进一步zero++,l++
+	ans.EXP-=flag;
 	ans.NUM=divide_core(aview,bview,l+flag,azero+flag,bzero+flag);
 	ans.setvalidlength(l);
 	return ans;
