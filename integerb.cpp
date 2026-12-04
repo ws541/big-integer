@@ -4359,7 +4359,7 @@ floatb mathb::getpi(int n0)
 int mathb::samelimb(const floatb&a,const floatb&b)
 {
 	int avl=a.validlength(),bvl=b.validlength(),ahexp=a.EXP+avl,bhexp=b.EXP+bvl,aback=a.NUM.num.back(),bback=b.NUM.num.back();
-	bool fail=ahexp!=bhexp||aback!=bback;
+	bool fail=ahexp!=bhexp||abs(aback-bback)>2;
 	bool edge=0;
 	if(ahexp==bhexp+1)
 	{
