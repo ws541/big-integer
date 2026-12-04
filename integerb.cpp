@@ -3886,7 +3886,7 @@ void floatb::quotient(const integer::view& a, const integer::view& b,int l,int a
 	for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
     floatbtmp.num.push_back(0);
     int ln,w=l-b.len-bzero-1;
-	if(w>-1){std::fputs("quotient request out of range", stdout);exit(0);}
+	if(w>-2){std::fputs("quotient request out of range", stdout);exit(0);}
     for (;(t =(ln = floatbtmp.num.size())+w) > 0&&ln>2; floatbtmp.num.pop_back())
     {
         int q = (((((ull)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
@@ -3916,17 +3916,7 @@ void floatb::quotient(const integer::view& a, const integer::view& b,int l,int a
             q--;
         }
         ans.num[t] = q;
-    }
-	if(t>-1)
-	{
-		ll u=((ll)floatbtmp.num.back()<< Blen) + floatbtmp.num[ln-2];
-		ans.num[t]=u/b.ptr[b.len-1];
-		if(t>0)
-		{
-			int v=u-(ll)b.ptr[b.len-1]*ans.num[t];
-			ans.num[0]=v/b.ptr[b.len-1];
-		}
-	}
+    }//t不一定0,但是外部截断低位不需要
 }
 
 integer floatb::div_native(const integer::view& a, const integer::view& b,int l,int azero,int  bzero)
@@ -3950,7 +3940,7 @@ integer floatb::div_native(const integer::view& a, const integer::view& b,int l,
             now %= n;
         }
     }
-	else{quotient(a, b,l,azero+1,bzero+1,ans);}//+1保护,在末位之后的确是精确0语义下的权衡
+	else{quotient(a, b,l,azero+1,bzero+1,ans);}//+1,关于末位t截断的偏移
     ans.sign = a.sign * b.sign;
     while (ans.num.size() > 1 && ans.num.back() == 0) { ans.num.pop_back(); }
 	return ans;
@@ -4010,8 +4000,8 @@ floatb floatb::divide(const floatb& b,int l) const//尝试NUM层面a*base^(l+fla
 	int azero=ZERO,bzero=b.ZERO,la = aview.len+azero, lb = bview.len+bzero;
 	if(l>la){l=la;}
 	if(l>lb){l=lb;}
-    bool flag=NUM.num.back()<=b.NUM.num.back();
 	if(l<1){l=1;}
+	bool flag=NUM.num.back()<=b.NUM.num.back()&&(b.NUM.num.size()>b.LOW+1);//当走quotient路时自动截断t低位
 	floatb ans;ans.EXP=EXP-b.EXP-(l+flag);
 	int gap=la-l;
 	if(gap>0){aview=leftshiftview(azero,gap);ans.EXP+=gap;}
