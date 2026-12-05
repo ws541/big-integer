@@ -4267,6 +4267,7 @@ floatb::expr froot(const floatb& a, int n)
 #if fudian>1
 floatb mathb::mathbpi;
 floatb mathb::mathbln2;
+bool mathb::strict=0;
 floatb mathb::chudnovsky(int n,int need,bool pos)
 {
 	integer c=640320,k=power(c,6)/(9<<3),k1=power(c,3)/120,a=545140134,b=13591409;
@@ -4533,10 +4534,10 @@ floatb mathb::ln_useagm(const floatb&a)
 	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
 	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
 	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
-	if(a.absbigger(integer(2),0)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(l>1&&!ans.absbigger(integer(1),1)));}
+	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));}
 	else
 	{
-		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength());
+		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict));
 	}
 	return  ans;
 }
@@ -4568,6 +4569,10 @@ floatb mathb::exp_usebs(const floatb&a)
 {
 	if(a.getlog()>20||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
     int l=-a.EXP;
+	if(!strict)
+	{
+		l+=(a.EXP+a.validlength()>0);
+	}
 	if(!a.absbigger(integer(1),1)){l=std::min(floatb::fblen,l);}
 	floatb b;
     int m=std::max((int)(a.getlog()/log(2)+30),0);
