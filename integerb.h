@@ -439,6 +439,10 @@ static floatb exp_bst(const floatb&x,int endexp,int need);
 static floatb sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool odd);
 static floatb mathbpi,mathbln2;
 public:
+static bool strict;
+//strict=1严格保证每次运算validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
+//但是由于以limb为单位ln和exp可能每次激进多扔掉1limb,导致累积起来丢失不可忽视
+//默认=0
 struct bst
 {
     int need;
@@ -487,5 +491,5 @@ deepseekharness
     · floatb 按 validlength()-2 声明精度，不要看 tostring 位数
     · power 避开 (n=0, p=1)
 9.(12-2)
-    通过海量测试验证validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
+    通过海量测试验证strict=1下validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
 */
