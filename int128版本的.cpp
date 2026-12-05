@@ -1182,6 +1182,7 @@ void integer::endcatch()
 integer integer::sqrtsmall(const integer::view&n,integer&res,bool needres)
 {
     int ln=n.len;
+	if(n.ptr[ln-1]==0){res=0;return  res;}
     if(ln==1)
     {
 		ll a=sqrt((double)n.ptr[0]),b;
@@ -1486,7 +1487,7 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 	if(target.sign<0||q.absbigger(target, 1)||target.absbigger(xt, 1)){rate=0;}
 	int leftshift;
 	double xtdb=pow(Base,k);
-	while(xtdb-q.toi128()>0.1*xtdb)
+	while(xtdb-q.toi128()>0.1*xtdb&&(xt-q).absbigger(integer(1),0))
 	{
 		integer mid = xt + q;
 		mid.div2pow(1);
