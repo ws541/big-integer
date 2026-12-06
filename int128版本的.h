@@ -31,8 +31,9 @@ g++ -O2 a.cpp -L. -lintegerb -o a.exe
 #include <cstddef>
 #include <cstdlib>
 #include <new>
-#define shulun 2
-#define fudian 0
+#include<iostream>
+#define shulun 0
+#define fudian 2
 typedef long long ll;
 typedef unsigned long long ull;
 typedef __int128 i128;
@@ -452,9 +453,49 @@ static bool strict;
 //默认=0
 struct bst
 {
+	struct ptr_t
+	{
+		floatb* ptr = nullptr;
+		bool own = false;
+		ptr_t() = default;
+		ptr_t(floatb* q, bool o) : ptr(q), own(o) {}
+		ptr_t(const ptr_t& o) : ptr(o.ptr), own(o.own)   // destructive copy: ownership moves to the copy
+		{
+			ptr_t& s = const_cast<ptr_t&>(o);
+			s.ptr = nullptr; s.own = false;
+		}
+		ptr_t(ptr_t&& o) noexcept : ptr(o.ptr), own(o.own) { o.ptr = nullptr; o.own = false; }
+		ptr_t& operator=(const ptr_t& o)
+		{
+			if (this != &o)
+			{
+				reset(); ptr = o.ptr; own = o.own;
+				ptr_t& s = const_cast<ptr_t&>(o); s.ptr = nullptr; s.own = false;
+			}
+			return *this;
+		}
+		ptr_t& operator=(ptr_t&& o) noexcept
+		{
+			if (this != &o) { reset(); ptr = o.ptr; own = o.own; o.ptr = nullptr; o.own = false; }
+			return *this;
+		}
+		ptr_t& operator=(const floatb& f) { reset(); ptr = new floatb(f); own = true; return *this; }
+		ptr_t& operator=(floatb&& f) { reset(); ptr = new floatb(std::move(f)); own = true; return *this; }
+		~ptr_t() { reset(); }
+		void reset() { if (own && ptr) delete ptr; ptr = nullptr; own = false; }
+		floatb& operator*() const { return *ptr; }
+		floatb* operator->() const { return ptr; }
+		static ptr_t borrow(const floatb& f) { return ptr_t(const_cast<floatb*>(&f), false); }
+	};
     int need;
-    floatb  p,q,t,pextra;
+    floatb  q,t,pextra;
+    ptr_t p;
     bool pflag=0;
+    bst() = default;
+    bst(const bst&) = default;
+    bst(bst&&) noexcept = default;
+    bst& operator=(const bst&) = default;
+    bst& operator=(bst&&) noexcept = default;
 };
 static void samesign_sum(std::vector<bst>&l,int need);
 static floatb getpi(int n);
