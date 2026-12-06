@@ -1,4 +1,32 @@
 #include "integerb.h"
+#include <deque>
+
+// ================= fast fixed-divisor division =================
+// For a fixed positive divisor d we precompute inv = floor((2^128-1)/d) once.
+// Then  q' = high128(n*inv)  satisfies  floor(n/d)-1 <= q' <= floor(n/d),
+// so one conditional correction yields the exact quotient (Granlund-Montgomery).
+static inline u128 ib_mulhi128(u128 a, u128 b)
+{
+	u128 a0 = (ull)a, a1 = (ull)(a >> 64), b0 = (ull)b, b1 = (ull)(b >> 64);
+	u128 p0 = a0 * b0, p1 = a0 * b1, p2 = a1 * b0, p3 = a1 * b1;
+	u128 mid = (p0 >> 64) + (ull)p1 + (ull)p2;
+	return p3 + (p1 >> 64) + (p2 >> 64) + (mid >> 64);
+}
+static inline u128 ib_mullo128(u128 a, u128 b)
+{
+	u128 a0 = (ull)a, a1 = (ull)(a >> 64), b0 = (ull)b, b1 = (ull)(b >> 64);
+	u128 p1 = a0 * b1, p2 = a1 * b0;
+	return a0 * b0 + (((p1 + p2) & 0xFFFFFFFFFFFFFFFFULL) << 64);
+}
+// returns q = n/d, sets *rem = n%d  (d>0, n<2^128)
+static inline u128 ib_divrem_preinv(u128 n, u128 d, u128 inv, u128* rem)
+{
+	u128 q = ib_mulhi128(n, inv);
+	u128 r = n - ib_mullo128(q, d);
+	if (r >= d) { r -= d; q++; }
+	*rem = r;
+	return q;
+}
 
 /* 读一个空白分隔的 token（语义同 std::cin >> s）：无长度上限、无额外拷贝、无静态状态。
    逐字符读，纯标准库；若追求极致可把 std::getc 换成 _getc_nolock / getc_unlocked。 */
@@ -255,13 +283,16 @@ void integer::quotient(const view& a, const view& b, integer& now)
 	while ((t << m) < Base) { m++; }m -= 1;
 	int m_5 = m + 5;
 	u128 bb = ((u128)b.ptr[b.len - 1] << m_5) + (((u128)b.ptr[b.len - 2] << m) >> (Blen - 5));
+	const u128 bbinv = (u128)(-1) / bb;   // reciprocal of the fixed divisor
 	bool needcopy=now.num.data()!=a.ptr||now.num.size()!=a.len;
 	now.num.reserve(a.len + 1);
 	if(needcopy){now = a;}
 	now.num.push_back(0); int ln;
 	for (; (t = (ln = now.num.size()) - b.len - 1) > -1; now.num.pop_back())
 	{
-		ll q = (ll)((((((u128)now.num.back() << Blen) + now.num[ln - 2]) << m_5) + (((u128)now.num[ln - 3] << m) >> (Blen - 5))) / bb);
+		u128 ibnum = ((((u128)now.num.back() << Blen) + now.num[ln - 2]) << m_5) + (((u128)now.num[ln - 3] << m) >> (Blen - 5));
+		u128 ibrem;
+		ll q = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
 		if (!q) { continue; }
 		ll*start=now.num.data()+t;
 		i128 k = 0;
@@ -296,9 +327,12 @@ void integer::div_short(ll*anum,int alen,const ll*bnum,int blen,integer&q,int qs
 {
 	int l=blen+1;
 	u128 bb = ((u128)bnum[blen - 1] <<5) + (((u128)bnum[blen - 2]) >> (Blen - 5));
+	const u128 bbinv = (u128)(-1) / bb;   // reciprocal of the fixed divisor
 	for(int qindex=alen-blen-1;qindex>-1;qindex--)
 	{
-		ll q1 = (ll)((((((u128)anum[blen+qindex]<< Blen) +anum[blen+qindex-1]) <<5) + (((u128)anum[blen+qindex-2]) >> (Blen - 5))) / bb);
+		u128 ibnum = ((((u128)anum[blen+qindex] << Blen) + anum[blen+qindex-1]) << 5) + (((u128)anum[blen+qindex-2]) >> (Blen - 5));
+		u128 ibrem;
+		ll q1 = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
 		if(!q1){continue;}
 		ll*start=anum+qindex;
 		i128 k=0;
@@ -923,17 +957,20 @@ integer integer::div_native(const view& a, const view& b, integer& r)
 	}
 	if (b.len == 1)
 	{
-		i128 n = b.ptr[0], now = 0;
+		u128 n = (u128)b.ptr[0], now = 0;
+		const u128 ninv = (u128)(-1) / n;
 		for (int i = a.len - 1; i > -1; i--)
 		{
-			now = (now << Blen) + a.ptr[i];
+			now = (now << Blen) + (u128)a.ptr[i];
+			u128 rem;
+			u128 q = ib_divrem_preinv(now, n, ninv, &rem);
 			if constexpr (WantQ)
 			{
-				c.num[i] = now / n;
+				c.num[i] = (ll)q;
 			}
-			now %= n;
+			now = rem;
 		}
-		r.num.resize(1),r.num[0]= now;
+		r.num.resize(1),r.num[0]= (ll)now;
 	}
 	else
 	{
@@ -1010,7 +1047,7 @@ int integer::abssub(ll* a, int la, const ll* b, int lb,int bshift)//a-(b<<bshift
 
 integer integer::multiply(const ll* a, int la, const ll* b, int lb, int sign,int i,int iend)
 {
-	if (!lb || (la + a[0] < 2) || (lb + b[0] < 2)) { return 0; }
+	if ((la + a[0] < 2) || (lb + b[0] < 2)) { return 0; }
 	int l = la+lb-1;
 	integer c;
 	c.sign = sign;
@@ -2350,15 +2387,15 @@ integer mont::out(const integer& x)
 	if(!x.num.back()){return 0;}
 	integer tmp = integer::karamul(fastmod(x), a,0,m);
 	integer::view tmpview=fastmod(tmp);
-	integer u=integer::karamul(p, tmpview,std::max(0,m-5));
+	integer u=integer::karamul(p, tmpview,std::max(0,m-4));
 	int carry=0;
-	if(m>5&&karamulchoosemultiply(p,tmpview))
+	if(m>4&&karamulchoosemultiply(p,tmpview))
 	{
 		bool add1=0;
 		for(int i=0,end=std::min((int)x.num.size(),m-1);i<end;i++){add1|=x.num[i]!=0;}
 		ll shouldbe=(Base-add1-(x.num.size()<m?0:x.num[m-1]))&Bmask;
 		if(u.num.size()>=m){carry=u.num[m-1]>shouldbe;}
-		//u(m-1)处来自低位量级eps=m*base^2/base^4=0,但是考虑全Bmask影响无法忽略eps=1
+		//u(m-1)处来自低位量级eps=m*base^2/base^3=0,但是考虑全Bmask影响无法忽略eps=1
 		//u(m-1)+carry=shouldbe mod base,由eps=1得carry=0或者1 
 		//仅需修正u(m-1)=bmask,shouldbe=0情形,此时向上产生一个进位,判据u(m-1)>shouldbe
 		//其余情况不会向上进位
@@ -3927,6 +3964,7 @@ void floatb::quotient(const integer::view& a, const integer::view& b,int l,int a
     int m_5 = m + 5;
     u128 bb = ((u128)b.ptr[b.len - 1] << m_5)
            + (((u128)b.ptr[b.len - 2] << m) >> (Blen - 5));
+    const u128 bbinv = (u128)(-1) / bb;   // reciprocal of the fixed divisor
     floatbtmp.num.reserve(a.len +azero+1);
 	floatbtmp.num.assign(azero,0);
 	for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
@@ -3935,8 +3973,10 @@ void floatb::quotient(const integer::view& a, const integer::view& b,int l,int a
 	if(w>-2){std::fputs("quotient request out of range", stdout);exit(0);}
     for (;(t =(ln = floatbtmp.num.size())+w) > 0&&ln>2; floatbtmp.num.pop_back())
     {
-        ll q = (ll)((((((u128)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
-                + (((u128)floatbtmp.num[ln - 3] << m) >> (Blen - 5))) / bb);
+        u128 ibnum = ((((u128)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
+                + (((u128)floatbtmp.num[ln - 3] << m) >> (Blen - 5));
+        u128 ibrem;
+        ll q = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
         if (!q) { continue; }
         ll* start = floatbtmp.num.data();
         i128 k = 0;
@@ -3972,18 +4012,17 @@ integer floatb::div_native(const integer::view& a, const integer::view& b,int l,
     if (b.len == 1)
     {
         u128 n = b.ptr[0], now = 0;
+        const u128 ninv = (u128)(-1) / n;
 		int i=a.len-1,gap=azero+l-bzero,end=-gap-1;
         for (int end1=std::max(-1,end); i >end1; i--)
         {
             now = (now << Blen) + a.ptr[i];
-            ans.num[i+gap] = now / n;
-            now %= n;
+            { u128 rem_; u128 q_ = ib_divrem_preinv(now, n, ninv, &rem_); ans.num[i+gap] = (ll)q_; now = rem_; }
         }
 		for (;i >end&&now; i--)
         {
             now<<=Blen;
-            ans.num[i+gap] = now / n;
-            now %= n;
+            { u128 rem_; u128 q_ = ib_divrem_preinv(now, n, ninv, &rem_); ans.num[i+gap] = (ll)q_; now = rem_; }
         }
     }
 	else{quotient(a, b,l,azero+1,bzero+1,ans);}//+1,关于末位t截断的偏移
@@ -4327,16 +4366,16 @@ floatb mathb::chudnovsky(int n,int need,bool pos)
 			now.need=std::max((int)(need-(2*j)*f),1);
 			now.p=j?integer((12*j-11)*(4*j-3))*integer((12*j-7)*(12*j-5))*integer((4*j-1)*(12*j-1)):1;
 			now.q=j?power((2*j-1)*j,3)*k:1;
-			now.t=(a*(2*j)+b)*now.p.NUM;
+			now.t=(a*(2*j)+b)*now.p->NUM;
 		}
 		else
 		{
 			now.need=std::max((int)(need-(2*j+1)*f),1);
 			now.p=j?integer((12*j-5)*(4*j-1))*integer((12*j-1)*(12*j+1))*integer((4*j+1)*(12*j+5)):1;
 			now.q=j?power(j*(2*j+1),3)*k:k1;
-			now.t=(a*(2*j+1)+b)*now.p.NUM;
+			now.t=(a*(2*j+1)+b)*now.p->NUM;
 		}
-		now.p.setvalidlength(need);
+		now.p->setvalidlength(need);
 		now.q.setvalidlength(need);
 		now.t.setvalidlength(need);
 		l.push_back(now);
@@ -4347,6 +4386,7 @@ floatb mathb::chudnovsky(int n,int need,bool pos)
 void mathb::samesign_sum(std::vector<bst>&l,int need)
 {
 	bool extra=!l[0].pextra.NUM.num.empty();
+	std::deque<floatb> h;
 	while(l.size()>1)
 	{
 		std::vector<bst>nextl;
@@ -4354,9 +4394,9 @@ void mathb::samesign_sum(std::vector<bst>&l,int need)
 		if(l.size()&1)
 		{
 			l[0].pflag=0;
-			nextl.push_back(l[0]);i=1;
+			nextl.push_back(std::move(l[0]));i=1;
 		}
-		floatb h;
+		h.push_back(floatb());
 		for(;i+1<l.size();i+=2)
 		{
 			bst &left=l[i],&right=l[i+1];
@@ -4366,17 +4406,18 @@ void mathb::samesign_sum(std::vector<bst>&l,int need)
 			if(needp)
 			{
 				now.pflag=left.pflag&&right.pflag;
-				if(now.pflag==0||h.NUM.num.empty())
+				if(now.pflag==0||h.back().NUM.num.empty())
 				{
-					now.p=right.p.multiply(left.p,now.need);now.p.setvalidlength(need);
-					if(now.pflag){h=now.p;}
+					now.p=right.p->multiply(*left.p,now.need);now.p->setvalidlength(need);
+					if(now.pflag){h.back()=*now.p;}
 				}
-				else{now.p=h;}
+				else{now.p=bst::ptr_t::borrow(h.back());}
 				if(extra){now.pextra=left.pextra.multiply(right.pextra,now.need);}
 			}
+			else{now.p=bst::ptr_t(new floatb(),true);}
 			now.q=left.q.multiply(right.q,now.need);now.q.setvalidlength(need);
-			now.t=left.t.multiply(right.q,now.need)+right.t.multiply(extra?left.p.multiply(left.pextra,now.need):left.p,now.need);now.t.setvalidlength(need);
-			nextl.push_back(now);
+			now.t=left.t.multiply(right.q,now.need)+right.t.multiply(extra?left.p->multiply(left.pextra,now.need):*left.p,now.need);now.t.setvalidlength(need);
+			nextl.push_back(std::move(now));
 			bst l,r;
 			std::swap(l,left);
 			std::swap(r,right);
@@ -4477,18 +4518,18 @@ floatb mathb::atanh_1divm_mulm(int m,int n,int need,bool odd)//atanh(1/m)*m
         bst now;
 		if(odd)
 		{
-			now.p.NUM=j?4*j-1:1;
+			now.p=bst::ptr_t(new floatb(),true);now.p->NUM=j?4*j-1:1;
 			now.q.NUM=j?m4*(4*j+3):(m*m*3);
 			now.need=std::max((int)(need-(2*j+1)*f),1);
 		}
         else
 		{
-			now.p.NUM=j?4*j-3:1;
+			now.p=bst::ptr_t(new floatb(),true);now.p->NUM=j?4*j-3:1;
 			now.q.NUM=j?m4*(4*j+1):integer(1);
 			now.need=std::max((int)(need-(2*j)*f),1);
 		}
-		now.p.setvalidlength(need);
-        now.t=now.p;
+		now.p->setvalidlength(need);
+        now.t=*now.p;
         now.q.setvalidlength(need);
         l.push_back(now);
     }
@@ -4580,10 +4621,11 @@ floatb mathb::ln_useagm(const floatb&a)
 	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
 	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
 	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
-	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));}
+	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));
+	}
 	else
 	{
-		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict));
+		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict&&a.absbigger(integer(1),1)));
 	}
 	return  ans;
 }
@@ -4594,10 +4636,10 @@ floatb mathb::exp_bst(const floatb&x,int endexp,int need)
     for(ll j=0;;j++)
     {
         mathb::bst now;
-        now.p=j?x:floatb(1,need);
+        if(j){now.p=bst::ptr_t::borrow(x);}else{now.p=bst::ptr_t(new floatb(1,need),true);}
 		now.pflag=j;
         now.q=floatb(j?j:1,need);
-        now.t=now.p;
+        now.t=*now.p;
 		if(j)
 		{
 			u=u.multiply(h,2);
@@ -4668,7 +4710,7 @@ floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool od
 		if(odd)
 		{
             //now.p=j?m4.multiply(floatb(4*j-1,need),need):m2;
-			now.p=j?m4:m2;
+			now.p=j?bst::ptr_t::borrow(m4):bst::ptr_t::borrow(m2);
 			now.pextra=floatb(j?4*j-1:1,need);
             now.q.NUM=j?4*j+3:3;
 			now.need=std::max((int)(need-(2*j+1)*f),1);
@@ -4676,12 +4718,12 @@ floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool od
         else
 		{
             //now.p=j?m4.multiply(floatb(4*j-3,need),need):floatb(1,need);
-			now.p=j?m4:floatb(1,need);
+			now.p=j?bst::ptr_t::borrow(m4):bst::ptr_t(new floatb(1,need),true);
 			now.pextra=floatb(j?4*j-3:1,need);
             now.q.NUM=j?4*j+1:1;
 			now.need=std::max((int)(need-(2*j)*f),1);
 		}
-        now.t=now.p.multiply(now.pextra,need);
+        now.t=now.p->multiply(now.pextra,need);
         now.q.setvalidlength(need);
         l.push_back(now);
     }
@@ -4695,14 +4737,15 @@ floatb mathb::atan_usebs(const floatb&x)
 	int l=x.validlength();
     if(flag)
 	{
-		l=std::min(floatb::fblen,x.EXP+2*l);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
+		l=std::min(floatb::fblen,x.EXP+2*l+1);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
+		l=floatb::fblen;
 		a=floatb(1,l).divide(x,l);
 	}
     else{a=x;}
     a.NUM.sign=1;
     int m=0;
 	a.setvalidlength(++l);
-    while(a.getlog()>-logBase*0.5)
+    while(a.getlog()>-logBase*0.25)
     {
         m++;
 		floatb one(1,l+3);
@@ -4753,12 +4796,12 @@ floatb mathb::sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool
 		now.pflag=j;
         if(odd)
         {
-            now.p=j?x4:x2;
+            now.p=j?bst::ptr_t::borrow(x4):bst::ptr_t::borrow(x2);
 			now.q.NUM=j?integer((i128)(4*j+3)*(4*j+2)*(4*j+1)*(4*j)):integer(6);
         }
         else
         {
-            now.p=j?x4:floatb(1,need);
+            now.p=j?bst::ptr_t::borrow(x4):bst::ptr_t(new floatb(1,need),true);
 			now.q.NUM=j?integer((i128)(4*j+1)*(4*j)*(4*j-1)*(4*j-2)):integer(1);
         }
         if(j)
@@ -4768,14 +4811,14 @@ floatb mathb::sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool
         }
         else
         {
-            u=now.p.from(2);
+            u=now.p->from(2);
             v=now.q.from(2);
         }
         now.need=u.EXP-v.EXP-endexp;
         if(now.need<1){break;}
-        now.p.setvalidlength(need);
+        now.p->setvalidlength(need);
         now.q.setvalidlength(need);
-        now.t=now.p;
+        now.t=*now.p;
         l.push_back(now);
     }
     if(l.empty()){return floatb(0,(1<<30));}
@@ -4815,7 +4858,7 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 		if(returnsin){if(another){*another=std::move(c0);}return s0;}
 		else{if(another){*another=std::move(s0);}return c0;}
 	}
-    int m=(a.getlog()+logBase*0.5)/log(2);
+    int m=(a.getlog()+logBase*0.25)/log(2);
     if(m>0)
     {
         int q=m/Blen,r=m%Blen;
@@ -4824,7 +4867,7 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
         a.EXP-=q;
     }
     a.NUM.sign=1;
-    int endexp=l-3;
+    int endexp=l-2;
     integer::view aview=a.getview();
     floatb s0(0,3-endexp),c0(1,3-endexp);
     int gap=l>-50?100:2,lb=aview.len,nextlb,bexp=a.EXP+a.ZERO;
