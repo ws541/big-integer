@@ -4534,10 +4534,11 @@ floatb mathb::ln_useagm(const floatb&a)
 	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
 	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
 	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
-	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));}
+	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));
+	}
 	else
 	{
-		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict));
+		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict&&a.absbigger(integer(1),1)));
 	}
 	return  ans;
 }
@@ -4649,7 +4650,7 @@ floatb mathb::atan_usebs(const floatb&x)
 	int l=x.validlength();
     if(flag)
 	{
-		l=std::min(floatb::fblen,x.EXP+2*l);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
+		l=std::min(floatb::fblen,x.EXP+2*l+1);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
 		a=floatb(1,l).divide(x,l);
 	}
     else{a=x;}
