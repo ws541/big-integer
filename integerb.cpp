@@ -5,15 +5,14 @@
    逐字符读，纯标准库；若追求极致可把 std::getc 换成 _getc_nolock / getc_unlocked。 */
 static bool ib_read_token(std::string& s)
 {
-    s.clear();
-    int ch = std::getc(stdin);
-    while (ch==' '||ch=='\n'||ch=='\r'||ch=='\t'||ch=='\v'||ch=='\f')
-        ch = std::getc(stdin);
-    if (ch == EOF) return false;
-    s.reserve(256);
-    do { s.push_back((char)ch); ch = std::getc(stdin); }
-    while (ch != EOF && ch!=' '&&ch!='\n'&&ch!='\r'&&ch!='\t'&&ch!='\v'&&ch!='\f');
-    return true;
+	s.clear();
+	int ch = std::getc(stdin);
+	while (ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t' || ch == '\v' || ch == '\f')
+		ch = std::getc(stdin);
+	if (ch == EOF) return false;
+	s.reserve(256);
+	do { s.push_back((char)ch); ch = std::getc(stdin); } while (ch != EOF && ch != ' ' && ch != '\n' && ch != '\r' && ch != '\t' && ch != '\v' && ch != '\f');
+	return true;
 }
 
 // ---- 小整数内存池实现（非线程安全）----
@@ -82,7 +81,7 @@ std::vector<double> table(int f)
 	for (int len = 4; len <= lenmax; len <<= 1)
 	{
 		int l2 = len >> 1;
-		double t = fftpi* f / l2, c0 = cos(t), s0 = sin(t);
+		double t = fftpi * f / l2, c0 = cos(t), s0 = sin(t);
 		for (int i = l2, j = len; i < len; i += 2, j += 4)
 		{
 			double c = l[i], s = l[i + 1];
@@ -104,11 +103,11 @@ std::vector<double> table1 = table(1), table3 = table(3);
 std::vector<cd> unit = []() {
 	std::vector<cd> l;
 	for (int i = 0; i < log2lenmax; i++) {
-		double t = -fftpi / (1 <<(i+1));
+		double t = -fftpi / (1 << (i + 1));
 		l.push_back(cd(cos(t), sin(t)));
 	}
 	return l;
-}();
+	}();
 
 cd tb[log2lenmax];
 integer::view integer::lastview;
@@ -214,22 +213,22 @@ void ifft(c2* x, int n)
 }
 
 
-void middle(c2*xx, c2*yy, int n4)
+void middle(c2* xx, c2* yy, int n4)
 {
 	xx[0].first(yy[0]); xx[1].second(yy[1]);
-	int l = 0,m = n4<<1;
+	int l = 0, m = n4 << 1;
 	while (!(m & 1)) { m >>= 1, l++; }
-	int  lk=l -3;
+	int  lk = l - 3;
 	int index;
 	auto next = [&index, &n4](int& k)->cd {
 		int bit = n4, cnt = 0;
 		while (k & bit) { k ^= bit, bit >>= 1; cnt++; }k ^= bit;
 		index -= cnt; tb[index + 1] = tb[index] * unit[cnt];
 		return tb[++index];
-	};
+		};
 	for (int len = 2; len < n4; len <<= 1, lk--)
 	{
-		int k = 1 << lk; index = 0, tb[0] = unit[l-1 - lk];
+		int k = 1 << lk; index = 0, tb[0] = unit[l - 1 - lk];
 		c2 w(tb[0], next(k));
 		for (int s = len, e = (len << 1) - 1;;)
 		{
@@ -256,32 +255,32 @@ void integer::quotient(const view& a, const view& b, integer& now)
 	while ((t << m) < Base) { m++; }m -= 1;
 	int m_5 = m + 5;
 	ull bb = ((ull)b.ptr[b.len - 1] << m_5) + (((ull)b.ptr[b.len - 2] << m) >> (Blen - 5));
-	bool needcopy=now.num.data()!=a.ptr||now.num.size()!=a.len;
+	bool needcopy = now.num.data() != a.ptr || now.num.size() != a.len;
 	now.num.reserve(a.len + 1);
-	if(needcopy){now = a;}
+	if (needcopy) { now = a; }
 	now.num.push_back(0); int ln;
 	for (; (t = (ln = now.num.size()) - b.len - 1) > -1; now.num.pop_back())
 	{
 		int q = (((((ull)now.num.back() << Blen) + now.num[ln - 2]) << m_5) + (((ull)now.num[ln - 3] << m) >> (Blen - 5))) / bb;
 		if (!q) { continue; }
-		int*start=now.num.data()+t;
+		int* start = now.num.data() + t;
 		ll k = 0;
 		for (int i = 0; i < b.len; i++)
 		{
-			k +=(ll)start[i]-(ll)b.ptr[i] * q;
+			k += (ll)start[i] - (ll)b.ptr[i] * q;
 			start[i] = k & Bmask, k >>= Blen;
 		}
 		start[b.len] += k;
-		int top=b.len;
-		while(top>-1&&start[top]==0){top--;}
-		if(top>-1&&start[top]<0)
+		int top = b.len;
+		while (top > -1 && start[top] == 0) { top--; }
+		if (top > -1 && start[top] < 0)
 		{
-			int carry=0;
-			for(int i=0;i<b.len;i++)
+			int carry = 0;
+			for (int i = 0; i < b.len; i++)
 			{
-				carry+=start[i]+b.ptr[i];
-				start[i]=carry&Bmask;
-				carry>>=Blen;
+				carry += start[i] + b.ptr[i];
+				start[i] = carry & Bmask;
+				carry >>= Blen;
 			}q--;
 		}
 		if constexpr (WantQ)
@@ -293,307 +292,307 @@ void integer::quotient(const view& a, const view& b, integer& now)
 }
 
 
-void integer::div_short(int*anum,int alen,const int*bnum,int blen,integer&q,int qstart)
+void integer::div_short(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart)
 {
-	int l=blen+1;
-	ull bb = ((ull)bnum[blen - 1] <<5) + (((ull)bnum[blen - 2]) >> (Blen - 5));
-	for(int qindex=alen-blen-1;qindex>-1;qindex--)
+	int l = blen + 1;
+	ull bb = ((ull)bnum[blen - 1] << 5) + (((ull)bnum[blen - 2]) >> (Blen - 5));
+	for (int qindex = alen - blen - 1; qindex > -1; qindex--)
 	{
-		int q1 = (((((ull)anum[blen+qindex]<< Blen) +anum[blen+qindex-1]) <<5) + (((ull)anum[blen+qindex-2]) >> (Blen - 5))) / bb;
-		if(!q1){continue;}
-		int*start=anum+qindex;
-		ll k=0;
-		for(int i=0;i<blen;i++)
+		int q1 = (((((ull)anum[blen + qindex] << Blen) + anum[blen + qindex - 1]) << 5) + (((ull)anum[blen + qindex - 2]) >> (Blen - 5))) / bb;
+		if (!q1) { continue; }
+		int* start = anum + qindex;
+		ll k = 0;
+		for (int i = 0; i < blen; i++)
 		{
-			k+=(ll)start[i]-(ll)q1*bnum[i];
-			start[i]=k&Bmask;
-			k>>=Blen;
+			k += (ll)start[i] - (ll)q1 * bnum[i];
+			start[i] = k & Bmask;
+			k >>= Blen;
 		}
-		start[blen]+=k;
-		int top=blen;
-		while(top>-1&&start[top]==0){top--;}
-		if(top>-1&&start[top]<0)
+		start[blen] += k;
+		int top = blen;
+		while (top > -1 && start[top] == 0) { top--; }
+		if (top > -1 && start[top] < 0)
 		{
-			int carry=0;
-			for(int i=0;i<blen;i++)
+			int carry = 0;
+			for (int i = 0; i < blen; i++)
 			{
-				carry+=start[i]+bnum[i];
-				start[i]=carry&Bmask;
-				carry>>=Blen;
+				carry += start[i] + bnum[i];
+				start[i] = carry & Bmask;
+				carry >>= Blen;
 			}q1--;
-			start[blen]=0;
+			start[blen] = 0;
 		}
-		q.num[qstart+qindex]=q1;
-	}		
+		q.num[qstart + qindex] = q1;
+	}
 }
 
-void integer::div_4n_2n(int*anum,int alen,const int*bnum,int blen,integer&q,int qstart)
+void integer::div_4n_2n(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart)
 {
-	int qlen=alen-blen;
-	if(qlen<15||blen<15){div_short(anum,alen,bnum,blen,q,qstart);return;}
-	int qlen1=qlen>>1,alen1=blen+qlen1,ashift1=alen-alen1;
-	div_3n_2n(anum+ashift1,alen1,bnum,blen,q,qstart+ashift1);
-	alen-=qlen1;
-	int j=alen;
-	while(j>1&&anum[j-1]==0){j--;}
-	if(j!=alen){alen=j+(anum[j-1]>=bnum[blen-1]);}
-	div_3n_2n(anum,alen,bnum,blen,q,qstart);
+	int qlen = alen - blen;
+	if (qlen < 15 || blen < 15) { div_short(anum, alen, bnum, blen, q, qstart); return; }
+	int qlen1 = qlen >> 1, alen1 = blen + qlen1, ashift1 = alen - alen1;
+	div_3n_2n(anum + ashift1, alen1, bnum, blen, q, qstart + ashift1);
+	alen -= qlen1;
+	int j = alen;
+	while (j > 1 && anum[j - 1] == 0) { j--; }
+	if (j != alen) { alen = j + (anum[j - 1] >= bnum[blen - 1]); }
+	div_3n_2n(anum, alen, bnum, blen, q, qstart);
 }
 
-bool integer::qlen_overflow(int*anum,int alen,const int*bnum,int blen,integer&q,int qstart)
+bool integer::qlen_overflow(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart)
 {
-	int i=blen-1,qlen=alen-blen;
-	while(i>-1&&anum[i+qlen]==bnum[i]){i--;}
-	if(i<0)
+	int i = blen - 1, qlen = alen - blen;
+	while (i > -1 && anum[i + qlen] == bnum[i]) { i--; }
+	if (i < 0)
 	{
-		for(i=0;i<qlen;i++)
+		for (i = 0; i < qlen; i++)
 		{
-			q.num[qstart+i]=Bmask;
+			q.num[qstart + i] = Bmask;
 		}
 		return 1;
 	}
 	return 0;
 }
 
-void integer::div_3n_2n(int*anum,int alen,const int*bnum,int blen,integer&q,int qstart)
+void integer::div_3n_2n(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart)
 {
-	int qlen=alen-blen;
-	if(qlen<15||blen<15){div_short(anum,alen,bnum,blen,q,qstart);return;}
-	int shift=blen-qlen;
-	bool flag=qlen_overflow(anum+shift,alen-shift,bnum+shift,blen-shift,q,qstart);
-	if(!flag){div_4n_2n(anum+shift,alen-shift,bnum+shift,blen-shift,q,qstart);}
-	view qview(q.num.data(),qstart,qstart+qlen-1,1);
-	integer prod=karamul(qview,view(bnum,0,(flag?blen:shift)-1,1));
-	int cnt=0,s=abssub(anum,alen,prod.num.data(),prod.num.size());
-	while(s<0)
+	int qlen = alen - blen;
+	if (qlen < 15 || blen < 15) { div_short(anum, alen, bnum, blen, q, qstart); return; }
+	int shift = blen - qlen;
+	bool flag = qlen_overflow(anum + shift, alen - shift, bnum + shift, blen - shift, q, qstart);
+	if (!flag) { div_4n_2n(anum + shift, alen - shift, bnum + shift, blen - shift, q, qstart); }
+	view qview(q.num.data(), qstart, qstart + qlen - 1, 1);
+	integer prod = karamul(qview, view(bnum, 0, (flag ? blen : shift) - 1, 1));
+	int cnt = 0, s = abssub(anum, alen, prod.num.data(), prod.num.size());
+	while (s < 0)
 	{
-		s=-abssub(anum,alen,bnum,blen);
-		if(cnt++>2){std::fputs("div_3n_2n ", stdout);exit(0);}
+		s = -abssub(anum, alen, bnum, blen);
+		if (cnt++ > 2) { std::fputs("div_3n_2n ", stdout); exit(0); }
 	}
-	if(cnt){abssub(q.num.data()+qstart,qlen,&cnt,1);}
+	if (cnt) { abssub(q.num.data() + qstart, qlen, &cnt, 1); }
 }
 // ============ Fermat / NTT 相关私有函数 ============
 
- void integer::transform2_fermat(int*a,int*b,int m)
-    {
-        bool bm=b[m];
-        if(a[m]&&bm)
-        {
-            for(int i=0;i<m;i++){a[i]=Bmask;}
-            a[m]=b[m]=0;
-            return;
-        }
-        int kadd=0;
-        bool ksub=0;
-        for(int i=0;i<m;i++)
-        {
-            kadd+=a[i]+b[i];
-            b[i]=a[i]-b[i]-ksub;
-            a[i]=kadd&Bmask;
-            kadd>>=Blen;
-            ksub=b[i]<0;
-            b[i]+=ksub<<Blen;
-        }
-        b[m]=a[m]-b[m]-ksub;
-        if(kadd||bm||a[m])
-        {
-            int i=0;
-            for(;i<m&&a[i]==0;i++);
-            if(i!=m)
-            {
-                for(int j=0;j<i;j++){a[j]=Bmask;}
-                a[i]--,a[m]=0;
-            }
-            else{a[m]=1;}
-        }
-        if(b[m]<0)
-        {
-            b[m]=0;
-            int j=0;
-            for(;j<m&&b[j]==Bmask;j++){b[j]=0;}
-            b[j]++;
-        }    
-    }
-    void  integer::neg_fermat(int*a,int*out,int m)
-    {
-        if(a[m])
-        {
-            out[0]=1;
-            for(int i=1;i<=m;i++){out[i]=0;}
-            return;
-        }
-        int k=2;
-        for(int i=0;i<m;i++)
-        {
-            k+=Bmask-a[i];
-            out[i]=k&Bmask;
-            k>>=Blen;
-        }
-        out[m]=k;
-        if(out[m]&&out[0])
-        {
-            out[m]=out[0]=0;
-        }
-    }
-    void integer::mulBasepowmod_fermat(int*a,int q,int r,int m,int*tmp)
-    {
-        if(!r){if(q&1){neg_fermat(a,a,m);}return;}
-        if(q&1)
-        {
-            neg_fermat(a,tmp,m);
-        }
-        else
-        {
-            for(int i=0;i<=m;i++){tmp[i]=a[i];}
-        }
-        int i=0;
-        for(;i<r&&tmp[i+m-r]==0;i++){a[i]=0;}
-        bool k=(i!=r);
-        if(k)
-        {
-            a[i]=Base-tmp[i+m-r];i++;
-            for(;i<r;i++){a[i]=Bmask-tmp[i+m-r];}
-        }
-        a[r]=tmp[0]-tmp[m]-k;
-        k=a[r]<0;
-        a[r]+=k<<Blen;i++;
-        if(k)
-        {
-            for(;i<m&&tmp[i-r]==0;i++){a[i]=Bmask;}
-            if(i==m)
-            {
-                a[m]=0;
-                int j=0;
-                for(;j<m&&a[j]==Bmask;j++){a[j]=0;}
-                a[j]++;
-                return;
-            }
-            a[i]=tmp[i-r]-1;i++;
-        }
-        for(;i<m;i++){a[i]=tmp[i-r];}
-        a[i]=0;
-    }
-    void integer::mod_fermat(int*in,int*out,int m,int lb)
-    {
-        int*a=in,*b=in+m;
-        bool k=0;
-        int i=0;
-        for(;i<lb;i++)
-        {
-            out[i]=a[i]-b[i]-k;
-            k=out[i]<0;
-            out[i]+=k<<Blen;
-        }
-        if(k)
-        {
-            for(;i<m&&a[i]==0;i++){out[i]=Bmask;}
-            if(i==m)
-            {
-                out[m]=0;
-                int j=0;
-                for(;j<m&&out[j]==Bmask;j++){out[j]=0;}
-                out[j]++;
-                return;
-            }
-            out[i]=a[i]-1;i++;
-        }
-        for(;i<m;i++){out[i]=a[i];}
-        out[i]=0;
-    }   
-    void integer::ntt_dfs(int*x,int mlog2,int lenlog2,int*tmp)
-    {
-        int m=1<<mlog2,l=m+1;
-        if(lenlog2==1){transform2_fermat(x,x+l,m);return;}
-        int half=l<<(lenlog2-1);
-        for(int k=0,end=1<<(lenlog2-1),curexp=0,expstep=1<<(1+mlog2-lenlog2);k<end;k++)
-        {
-            transform2_fermat(x,x+half,m);
-            mulBasepowmod_fermat(x+half,curexp>>mlog2,curexp&(m-1),m,tmp);
-            x+=l,curexp+=expstep;
-        }
-        ntt_dfs(x-half,mlog2,lenlog2-1,tmp);
-        ntt_dfs(x,mlog2,lenlog2-1,tmp);
-    }
-    void  integer::intt_dfs(int*x,int mlog2,int lenlog2,int*tmp)
-    {
-        int m=1<<mlog2,l=m+1;
-        if(lenlog2==1){transform2_fermat(x,x+l,m);return;}
-        int half=l<<(lenlog2-1);
-        intt_dfs(x,mlog2,lenlog2-1,tmp);
-        intt_dfs(x+half,mlog2,lenlog2-1,tmp);
-        for(int k=0,end=1<<(lenlog2-1),curexp=m<<1,expstep=1<<(1+mlog2-lenlog2);k<end;k++)
-        {
-            mulBasepowmod_fermat(x+half,curexp>>mlog2,curexp&(m-1),m,tmp);
-            transform2_fermat(x,x+half,m);
-            x+=l,curexp-=expstep;
-        }
-    }
-    void integer::invlen_fermat(int*x,int mlog2,int lenlog2,int*tmp)
-    {
-        int m=1<<mlog2,l=m+1,n0=Blen-lenlog2,q1=2*m-1,r1=q1&(m-1);q1>>=mlog2;
-        for(int i=0,len=1<<lenlog2;i<len;i++,x+=l)
-        {
-            int m0=Blen-n0,mask=(1<<m0)-1;
-            tmp[m+1]=x[m]>>m0;
-            for(int j=m;j>0;j--)
-            {
-                int high=mask&x[j],low=x[j-1]>>m0;
-                tmp[j]=low|(high<<n0);
-            }
-            tmp[0]=(x[0]&mask)<<n0;
-            mod_fermat(tmp,x,m,2);
-            mulBasepowmod_fermat(x,q1,r1,m,tmp);
-        }
-    }
-    int* integer::mk(const view&a,int k,int m,int len)
-    {
-        int l=m+1;
-        int*x=new int[len*(m+1)]();
-        int i=0,j=0;
-        for(;i+k<=a.len;i+=k,j+=l)
-        {
-            for(int t=0;t<k;t++)
-            {
-                x[j+t]=a.ptr[i+t];
-            }
-        }
-        if(i!=a.len)
-        {
-            int k0=a.len-i;
-            for(int t=0;t<k0;t++)
-            {
-                x[j+t]=a.ptr[i+t];
-            }
-        }
-        return x;
-    }
-    cd integer::Wi(int i,int&index,int&ilog2,int mlog2)//w(i,4m),i++从0到m-1
-    {
-        if(!i){return 1;}
-        if(!(i&(i-1)))
-        {
-            index=0;
-            tb[0]=unit[mlog2-ilog2];
-            ilog2++;
-            return tb[0];
-        }
-        i--;
-        int bit=1,cnt=0;
-        while(i&bit){i^=bit,bit<<=1,cnt++;}i^=bit;
-        index-=cnt;
-        tb[index+1]=tb[index]*unit[mlog2-cnt];
-        return tb[++index];
-    }
-    void integer::b14rrii(int*l,int mlog2,c2*xx)
-    {
-        int m2=1<<(mlog2-1),i=0,index,ilog2=0;
-        for(int i=0;i<m2;i++)
-        {
-            cd u=conj(Wi(2*i,index,ilog2,mlog2))*cd(l[i]&Fmask,l[i+m2]&Fmask);
-            cd v=conj(Wi(2*i+1,index,ilog2,mlog2))*cd(l[i]>>Flen,l[i+m2]>>Flen);
-            xx[i]=c2(u,v);
-        }
-    }
+void integer::transform2_fermat(int* a, int* b, int m)
+{
+	bool bm = b[m];
+	if (a[m] && bm)
+	{
+		for (int i = 0; i < m; i++) { a[i] = Bmask; }
+		a[m] = b[m] = 0;
+		return;
+	}
+	int kadd = 0;
+	bool ksub = 0;
+	for (int i = 0; i < m; i++)
+	{
+		kadd += a[i] + b[i];
+		b[i] = a[i] - b[i] - ksub;
+		a[i] = kadd & Bmask;
+		kadd >>= Blen;
+		ksub = b[i] < 0;
+		b[i] += ksub << Blen;
+	}
+	b[m] = a[m] - b[m] - ksub;
+	if (kadd || bm || a[m])
+	{
+		int i = 0;
+		for (; i < m && a[i] == 0; i++);
+		if (i != m)
+		{
+			for (int j = 0; j < i; j++) { a[j] = Bmask; }
+			a[i]--, a[m] = 0;
+		}
+		else { a[m] = 1; }
+	}
+	if (b[m] < 0)
+	{
+		b[m] = 0;
+		int j = 0;
+		for (; j < m && b[j] == Bmask; j++) { b[j] = 0; }
+		b[j]++;
+	}
+}
+void  integer::neg_fermat(int* a, int* out, int m)
+{
+	if (a[m])
+	{
+		out[0] = 1;
+		for (int i = 1; i <= m; i++) { out[i] = 0; }
+		return;
+	}
+	int k = 2;
+	for (int i = 0; i < m; i++)
+	{
+		k += Bmask - a[i];
+		out[i] = k & Bmask;
+		k >>= Blen;
+	}
+	out[m] = k;
+	if (out[m] && out[0])
+	{
+		out[m] = out[0] = 0;
+	}
+}
+void integer::mulBasepowmod_fermat(int* a, int q, int r, int m, int* tmp)
+{
+	if (!r) { if (q & 1) { neg_fermat(a, a, m); }return; }
+	if (q & 1)
+	{
+		neg_fermat(a, tmp, m);
+	}
+	else
+	{
+		for (int i = 0; i <= m; i++) { tmp[i] = a[i]; }
+	}
+	int i = 0;
+	for (; i < r && tmp[i + m - r] == 0; i++) { a[i] = 0; }
+	bool k = (i != r);
+	if (k)
+	{
+		a[i] = Base - tmp[i + m - r]; i++;
+		for (; i < r; i++) { a[i] = Bmask - tmp[i + m - r]; }
+	}
+	a[r] = tmp[0] - tmp[m] - k;
+	k = a[r] < 0;
+	a[r] += k << Blen; i++;
+	if (k)
+	{
+		for (; i < m && tmp[i - r] == 0; i++) { a[i] = Bmask; }
+		if (i == m)
+		{
+			a[m] = 0;
+			int j = 0;
+			for (; j < m && a[j] == Bmask; j++) { a[j] = 0; }
+			a[j]++;
+			return;
+		}
+		a[i] = tmp[i - r] - 1; i++;
+	}
+	for (; i < m; i++) { a[i] = tmp[i - r]; }
+	a[i] = 0;
+}
+void integer::mod_fermat(int* in, int* out, int m, int lb)
+{
+	int* a = in, * b = in + m;
+	bool k = 0;
+	int i = 0;
+	for (; i < lb; i++)
+	{
+		out[i] = a[i] - b[i] - k;
+		k = out[i] < 0;
+		out[i] += k << Blen;
+	}
+	if (k)
+	{
+		for (; i < m && a[i] == 0; i++) { out[i] = Bmask; }
+		if (i == m)
+		{
+			out[m] = 0;
+			int j = 0;
+			for (; j < m && out[j] == Bmask; j++) { out[j] = 0; }
+			out[j]++;
+			return;
+		}
+		out[i] = a[i] - 1; i++;
+	}
+	for (; i < m; i++) { out[i] = a[i]; }
+	out[i] = 0;
+}
+void integer::ntt_dfs(int* x, int mlog2, int lenlog2, int* tmp)
+{
+	int m = 1 << mlog2, l = m + 1;
+	if (lenlog2 == 1) { transform2_fermat(x, x + l, m); return; }
+	int half = l << (lenlog2 - 1);
+	for (int k = 0, end = 1 << (lenlog2 - 1), curexp = 0, expstep = 1 << (1 + mlog2 - lenlog2); k < end; k++)
+	{
+		transform2_fermat(x, x + half, m);
+		mulBasepowmod_fermat(x + half, curexp >> mlog2, curexp & (m - 1), m, tmp);
+		x += l, curexp += expstep;
+	}
+	ntt_dfs(x - half, mlog2, lenlog2 - 1, tmp);
+	ntt_dfs(x, mlog2, lenlog2 - 1, tmp);
+}
+void  integer::intt_dfs(int* x, int mlog2, int lenlog2, int* tmp)
+{
+	int m = 1 << mlog2, l = m + 1;
+	if (lenlog2 == 1) { transform2_fermat(x, x + l, m); return; }
+	int half = l << (lenlog2 - 1);
+	intt_dfs(x, mlog2, lenlog2 - 1, tmp);
+	intt_dfs(x + half, mlog2, lenlog2 - 1, tmp);
+	for (int k = 0, end = 1 << (lenlog2 - 1), curexp = m << 1, expstep = 1 << (1 + mlog2 - lenlog2); k < end; k++)
+	{
+		mulBasepowmod_fermat(x + half, curexp >> mlog2, curexp & (m - 1), m, tmp);
+		transform2_fermat(x, x + half, m);
+		x += l, curexp -= expstep;
+	}
+}
+void integer::invlen_fermat(int* x, int mlog2, int lenlog2, int* tmp)
+{
+	int m = 1 << mlog2, l = m + 1, n0 = Blen - lenlog2, q1 = 2 * m - 1, r1 = q1 & (m - 1); q1 >>= mlog2;
+	for (int i = 0, len = 1 << lenlog2; i < len; i++, x += l)
+	{
+		int m0 = Blen - n0, mask = (1 << m0) - 1;
+		tmp[m + 1] = x[m] >> m0;
+		for (int j = m; j > 0; j--)
+		{
+			int high = mask & x[j], low = x[j - 1] >> m0;
+			tmp[j] = low | (high << n0);
+		}
+		tmp[0] = (x[0] & mask) << n0;
+		mod_fermat(tmp, x, m, 2);
+		mulBasepowmod_fermat(x, q1, r1, m, tmp);
+	}
+}
+int* integer::mk(const view& a, int k, int m, int len)
+{
+	int l = m + 1;
+	int* x = new int[len * (m + 1)]();
+	int i = 0, j = 0;
+	for (; i + k <= a.len; i += k, j += l)
+	{
+		for (int t = 0; t < k; t++)
+		{
+			x[j + t] = a.ptr[i + t];
+		}
+	}
+	if (i != a.len)
+	{
+		int k0 = a.len - i;
+		for (int t = 0; t < k0; t++)
+		{
+			x[j + t] = a.ptr[i + t];
+		}
+	}
+	return x;
+}
+cd integer::Wi(int i, int& index, int& ilog2, int mlog2)//w(i,4m),i++从0到m-1
+{
+	if (!i) { return 1; }
+	if (!(i & (i - 1)))
+	{
+		index = 0;
+		tb[0] = unit[mlog2 - ilog2];
+		ilog2++;
+		return tb[0];
+	}
+	i--;
+	int bit = 1, cnt = 0;
+	while (i & bit) { i ^= bit, bit <<= 1, cnt++; }i ^= bit;
+	index -= cnt;
+	tb[index + 1] = tb[index] * unit[mlog2 - cnt];
+	return tb[++index];
+}
+void integer::b14rrii(int* l, int mlog2, c2* xx)
+{
+	int m2 = 1 << (mlog2 - 1), i = 0, index, ilog2 = 0;
+	for (int i = 0; i < m2; i++)
+	{
+		cd u = conj(Wi(2 * i, index, ilog2, mlog2)) * cd(l[i] & Fmask, l[i + m2] & Fmask);
+		cd v = conj(Wi(2 * i + 1, index, ilog2, mlog2)) * cd(l[i] >> Flen, l[i + m2] >> Flen);
+		xx[i] = c2(u, v);
+	}
+}
 
 
 double* integer::b14rrii(const view& a, int n)
@@ -684,7 +683,7 @@ integer::integer(const std::string& s)
 
 void integer::e8tob28()
 {
-	while(num.size()>1&&num.back()==0){num.pop_back();}
+	while (num.size() > 1 && num.back() == 0) { num.pop_back(); }
 	int n = 1; while (n < num.size()) { n <<= 1; }
 	num.resize(n);
 	integer h; h.num.push_back(e8);
@@ -728,7 +727,7 @@ double integer::getlog()const
 	return l == 1 ? log(num[0]) : log((ll)num.back() * Base + num[l - 2]) + (l - 2) * logBase;
 };
 
-std::string integer::tostring(int m,int floatbe8)const
+std::string integer::tostring(int m, int floatbe8)const
 {
 	if (m < 1) { m = num.size() << 2; }
 	std::string s;
@@ -790,7 +789,7 @@ std::string integer::tostring(int m,int floatbe8)const
 			a[j - 1] = a[j] / 10;
 		}
 		for (; cnt < 7 && a[cnt] == 0; cnt++);
-		if (n||floatbe8) {
+		if (n || floatbe8) {
 			s.push_back('0' + (a[cnt++] % 10));
 			s.push_back('.');
 		}
@@ -810,10 +809,10 @@ std::string integer::tostring(int m,int floatbe8)const
 				s.push_back('0' + (a[j] % 10));
 			}
 		}
-		if (n||floatbe8)
+		if (n || floatbe8)
 		{
 			s.push_back('e');
-			s += std::to_string(((int)tmp.num.size() + n+floatbe8) * 8 - cnt);
+			s += std::to_string(((int)tmp.num.size() + n + floatbe8) * 8 - cnt);
 		}
 	}
 	else {
@@ -850,7 +849,7 @@ integer integer::operator-()const
 
 void integer::shiftadd(const view& b, int i)
 {
-	if(b.len+i>num.size()){std::fputs("shiftadd", stdout);exit(0);}
+	if (b.len + i > num.size()) { std::fputs("shiftadd", stdout); exit(0); }
 	int lb = b.len, k = 0;
 	for (int j = 0; j < lb; j++)
 	{
@@ -886,19 +885,19 @@ integer integer::operator/(const integer& that)const
 integer integer::operator%(const integer& that)const
 {
 	integer r;
-	divide(*this, that, r,0);
+	divide(*this, that, r, 0);
 	return r;
 }
 
 void integer::operator%=(const integer& that)
 {
-	divide(*this, that, *this,0);
+	divide(*this, that, *this, 0);
 }
 template <bool WantQ>
 integer integer::div_native(const view& a, const view& b, integer& r)
 {
 	if (!b.ptr[b.len - 1]) { std::fputs("integerdiv0", stdout); exit(0); }
-	if(a.len<b.len){r=a;return 0;}
+	if (a.len < b.len) { r = a; return 0; }
 	integer c;
 	if constexpr (WantQ)
 	{
@@ -917,7 +916,7 @@ integer integer::div_native(const view& a, const view& b, integer& r)
 			}
 			now %= n;
 		}
-		r.num.resize(1),r.num[0]= now;
+		r.num.resize(1), r.num[0] = now;
 	}
 	else
 	{
@@ -941,27 +940,27 @@ integer integer::addorsub(const int* a, int la, int asign, const int* b, int lb,
 	if (absadd)
 	{
 		result.num.push_back(0);
-		result.shiftadd(view(b,0,lb-1,1),0);
-		if(!result.num.back()){result.num.pop_back();}
+		result.shiftadd(view(b, 0, lb - 1, 1), 0);
+		if (!result.num.back()) { result.num.pop_back(); }
 	}
 	else
 	{
-		if(abssub(result.num.data(), result.num.size(), b, lb)<0){result.sign*=-1;}
+		if (abssub(result.num.data(), result.num.size(), b, lb) < 0) { result.sign *= -1; }
 		while (result.num.back() == 0 && result.num.size() > 1) { result.num.pop_back(); }
 	}
 	if (!add) { result.sign *= change; }
 	return result;
 }
 
-int integer::abssub(int* a, int la, const int* b, int lb,int bshift)//a-(b<<bshift)
+int integer::abssub(int* a, int la, const int* b, int lb, int bshift)//a-(b<<bshift)
 {
-	if (la < lb+bshift) { std::fputs("abssub", stdout); exit(0); }
+	if (la < lb + bshift) { std::fputs("abssub", stdout); exit(0); }
 	for (int i = 0; i < lb; i++)
 	{
-		a[i+bshift] -= b[i];
+		a[i + bshift] -= b[i];
 	}
 	while (a[la - 1] == 0 && la > 1) { la--; }
-	if(a[la-1]==0){return 0;}
+	if (a[la - 1] == 0) { return 0; }
 	int s; bool k = 0;
 	if (a[la - 1] < 0)
 	{
@@ -976,7 +975,7 @@ int integer::abssub(int* a, int la, const int* b, int lb,int bshift)//a-(b<<bshi
 	else
 	{
 		int i = bshift; s = 1;
-		for (int end=std::min(la,lb+bshift); i <end; i++)
+		for (int end = std::min(la, lb + bshift); i < end; i++)
 		{
 			a[i] -= k;
 			k = a[i] < 0;
@@ -992,56 +991,56 @@ int integer::abssub(int* a, int la, const int* b, int lb,int bshift)//a-(b<<bshi
 	return s;
 }
 
-integer integer::multiply(const int* a, int la, const int* b, int lb, int sign,int i,int iend)
+integer integer::multiply(const int* a, int la, const int* b, int lb, int sign, int i, int iend)
 {
 	if (!lb || (la + a[0] < 2) || (lb + b[0] < 2)) { return 0; }
-	int l = la+lb-1;
+	int l = la + lb - 1;
 	integer c;
 	c.sign = sign;
 	c.num.resize(l + 1);
-	if(l>3&&a==b&&la==lb){square(a,la,c,i,iend);return c;}
+	if (l > 3 && a == b && la == lb) { square(a, la, c, i, iend); return c; }
 	ull k = 0;
 	int n = la - 1, m = lb - 1;
-	for (int end=std::min(m,iend); i < end; i++)
+	for (int end = std::min(m, iend); i < end; i++)
 	{
 		int j = i;
 		for (; j > 3; j -= 4)
 		{
-			k += dot4(a+i-j,b+j);
+			k += dot4(a + i - j, b + j);
 		}
 		for (; j > -1; j--)
 		{
 			k += (ll)a[i - j] * b[j];
 		}
-		c.num[i]+= k & Bmask;
+		c.num[i] += k & Bmask;
 		k >>= Blen;
 	}
-	for (int end=std::min(n,iend); i < end; i++)
+	for (int end = std::min(n, iend); i < end; i++)
 	{
 		int j = m;
 		for (; j > 3; j -= 4)
 		{
-			k += dot4(a+i-j,b+j);
+			k += dot4(a + i - j, b + j);
 		}
 		for (; j > -1; j--)
 		{
 			k += (ll)a[i - j] * b[j];
 		}
-		c.num[i]+= k & Bmask;
+		c.num[i] += k & Bmask;
 		k >>= Blen;
 	}
-	for (int end=std::min(l,iend); i < end; i++)
+	for (int end = std::min(l, iend); i < end; i++)
 	{
 		int j = m;
 		for (; j > i - n + 3; j -= 4)
 		{
-			k += dot4(a+i-j,b+j);
+			k += dot4(a + i - j, b + j);
 		}
 		for (; j > i - n - 1; j--)
 		{
 			k += (ll)a[i - j] * b[j];
 		}
-		c.num[i]+= k & Bmask;
+		c.num[i] += k & Bmask;
 		k >>= Blen;
 	}
 	if (k) { c.num[l] = k; }
@@ -1050,94 +1049,94 @@ integer integer::multiply(const int* a, int la, const int* b, int lb, int sign,i
 }
 void integer::square(const int* a, int la, integer& c, int i, int iend)
 {
-    ull k = 0;int icopy=i;
-    for(int end = std::min(la-1, iend); i < end; i++)
-    {
-        int j = 0, i2 = (i>>1)+(i&1);
-        for(; j + 3 < i2; j += 4)
-        {
-            k+= dot4(a+j,a+i-j)<<1;
-        }
-        for(; j < i2; j++)
-        {
-            k += ((ll)a[i-j] * a[j]) << 1;
-        }
-        c.num[i] = k & Bmask;
-        k >>= Blen;
-    }
-    int l = (la<<1) - 1;
-    for(int end = std::min(l, iend); i < end; i++)
-    {
-        int j = i - la + 1, i2  = (i>>1)+(i&1);
-        for(; j + 3 < i2; j += 4)
-        {
-            k+= dot4(a+j,a+i-j)<<1;
-        }
-        for(; j < i2; j++)
-        {
-            k += ((ll)a[i-j] * a[j]) << 1;
-        }
-        c.num[i] = k & Bmask;
-        k >>= Blen;
-    }
-    c.num[l] = k;
-	k=0,i=icopy-(icopy&1);
-    for(int j=i>>1,end=std::min(l,iend);i<end;j++,i+=2)
+	ull k = 0; int icopy = i;
+	for (int end = std::min(la - 1, iend); i < end; i++)
 	{
-		k+=c.num[i]+(ll)a[j]*a[j];
-		c.num[i]=k&Bmask;
-		k=c.num[i+1]+(k>>Blen);
-		c.num[i+1]=k&Bmask;
-		k>>=Blen;
+		int j = 0, i2 = (i >> 1) + (i & 1);
+		for (; j + 3 < i2; j += 4)
+		{
+			k += dot4(a + j, a + i - j) << 1;
+		}
+		for (; j < i2; j++)
+		{
+			k += ((ll)a[i - j] * a[j]) << 1;
+		}
+		c.num[i] = k & Bmask;
+		k >>= Blen;
 	}
-	if(!c.num.back()){c.num.pop_back();}
+	int l = (la << 1) - 1;
+	for (int end = std::min(l, iend); i < end; i++)
+	{
+		int j = i - la + 1, i2 = (i >> 1) + (i & 1);
+		for (; j + 3 < i2; j += 4)
+		{
+			k += dot4(a + j, a + i - j) << 1;
+		}
+		for (; j < i2; j++)
+		{
+			k += ((ll)a[i - j] * a[j]) << 1;
+		}
+		c.num[i] = k & Bmask;
+		k >>= Blen;
+	}
+	c.num[l] = k;
+	k = 0, i = icopy - (icopy & 1);
+	for (int j = i >> 1, end = std::min(l, iend); i < end; j++, i += 2)
+	{
+		k += c.num[i] + (ll)a[j] * a[j];
+		c.num[i] = k & Bmask;
+		k = c.num[i + 1] + (k >> Blen);
+		c.num[i + 1] = k & Bmask;
+		k >>= Blen;
+	}
+	if (!c.num.back()) { c.num.pop_back(); }
 }
 // ============ 乘法核心：karamul / shiftmul / ceil2pow / fftmul ============
-integer integer::karamul(view  a, view b,int i,int iend)
+integer integer::karamul(view  a, view b, int i, int iend)
 {
-    bool change=a.len < b.len;
+	bool change = a.len < b.len;
 	if (change) { std::swap(a, b); }
-	bool canfft=a.len + b.len <= halflen;
-	if (b.len < 80 || (b.len < 160 &&((!canfft)||a.len * b.len < 30000))) { return multiply(a.ptr, a.len, b.ptr, b.len, a.sign * b.sign,i,iend); }
-	if (canfft) {if (change) { std::swap(a, b); }return fftmul(a, b); }
-	if(b.len>halflen*0.7){return nttmul(a,b);}
+	bool canfft = a.len + b.len <= halflen;
+	if (b.len < 80 || (b.len < 160 && ((!canfft) || a.len * b.len < 30000))) { return multiply(a.ptr, a.len, b.ptr, b.len, a.sign * b.sign, i, iend); }
+	if (canfft) { if (change) { std::swap(a, b); }return fftmul(a, b); }
+	if (b.len > halflen * 0.7) { return nttmul(a, b); }
 	int n = (a.len + 1) / 2;
 	integer ans;
-	if (b.len <= n*1.3)
+	if (b.len <= n * 1.3)
 	{
-		int la=halflen-1-b.len;
-		int k=a.len/la+(bool)(a.len%la);
-		la=a.len/k+bool(a.len%k);
-        view lv=lastview;double*ly=lasty;
+		int la = halflen - 1 - b.len;
+		int k = a.len / la + (bool)(a.len % la);
+		la = a.len / k + bool(a.len % k);
+		view lv = lastview; double* ly = lasty;
 		trycatch();
-		ans.num.resize(a.len+b.len);
-		for(int i=0;i<a.len;i+=la)
+		ans.num.resize(a.len + b.len);
+		for (int i = 0; i < a.len; i += la)
 		{
-			view anow(a.ptr,i,std::min(i+la,a.len)-1,1);
-			ans.shiftadd(fftmul(anow,b),i);
-		}	
+			view anow(a.ptr, i, std::min(i + la, a.len) - 1, 1);
+			ans.shiftadd(fftmul(anow, b), i);
+		}
 		endcatch();
-        lastview=lv,lasty=ly;
+		lastview = lv, lasty = ly;
 	}
 	else
 	{
-        int state=lastview.sign;
-        lastview.sign=-1;
+		int state = lastview.sign;
+		lastview.sign = -1;
 		view b1(b.ptr, n, b.len - 1, 1);
 		view b0(b.ptr, 0, n - 1, 1);
 		view a1(a.ptr, n, a.len - 1, 1);
 		view a0(a.ptr, 0, n - 1, 1);
 		integer c1 = karamul(a1, b1);
-		ans=karamul(a0, b0);
-		integer tmp=addorsub(a0.ptr, a0.len, 1, a1.ptr, a1.len, 1, 1);
-		tmp = karamul(tmp,a.ptr==b.ptr&&a.len==b.len?tmp:addorsub(b0.ptr, b0.len, 1, b1.ptr, b1.len, 1, 1));
-		abssub(tmp.num.data(), tmp.num.size(), ans.num.data(),ans.num.size());
+		ans = karamul(a0, b0);
+		integer tmp = addorsub(a0.ptr, a0.len, 1, a1.ptr, a1.len, 1, 1);
+		tmp = karamul(tmp, a.ptr == b.ptr && a.len == b.len ? tmp : addorsub(b0.ptr, b0.len, 1, b1.ptr, b1.len, 1, 1));
+		abssub(tmp.num.data(), tmp.num.size(), ans.num.data(), ans.num.size());
 		abssub(tmp.num.data(), tmp.num.size(), c1.num.data(), c1.num.size());
 		while (tmp.num.back() == 0 && tmp.num.size() > 1) { tmp.num.pop_back(); }
 		ans.num.resize(a.len + b.len);
 		ans.shiftadd(tmp, n);
 		ans.shiftadd(c1, 2 * n);
-        lastview.sign=state;
+		lastview.sign = state;
 	}
 	while (ans.num.size() > 1 && ans.num.back() == 0) ans.num.pop_back();
 	ans.sign = a.sign * b.sign;
@@ -1151,42 +1150,42 @@ integer integer::shiftmul(const view& a, const view& b, int need, int& offset)
 	int b2 = std::max(0, b.len - need);
 	offset += b1 + b2;
 	view aview(a, b1), bview(b, b2);
-	return karamul(aview, bview,std::max(0,aview.len+bview.len-need-3));
+	return karamul(aview, bview, std::max(0, aview.len + bview.len - need - 3));
 }
 void integer::trycatch()
 {
-    lastview.sign=0;
+	lastview.sign = 0;
 }
 void integer::endcatch()
 {
-    if(lastview.sign>0){delete[]lasty;}
-    lastview.sign=-1;
+	if (lastview.sign > 0) { delete[]lasty; }
+	lastview.sign = -1;
 }
 
-integer integer::sqrtsmall(const integer::view&n,integer&res,bool needres)
+integer integer::sqrtsmall(const integer::view& n, integer& res, bool needres)
 {
-    int ln=n.len;
-    if(ln==1)
-    {
-        ll a=n.ptr[0],b=sqrt(a);
-        if(needres){res=a-b*b;}
-        return b;
-    }
-    if(ln==2)
-    {
-        ll a=((ll)n.ptr[1]<<Blen)+n.ptr[0],b=sqrt(a)+1;
-        b = (b + a / b) / 2;
-		while (b * b > a) { b--; }
-        if(needres){res=a-b*b;}
+	int ln = n.len;
+	if (ln == 1)
+	{
+		ll a = n.ptr[0], b = sqrt(a);
+		if (needres) { res = a - b * b; }
 		return b;
-    }
-    integer b= sqrt((double)((ll)n.ptr[2] * Base + n.ptr[1]) * Base + n.ptr[0]) + 1;
-    res=integer(n)-b*b;
-    while(res.num.back()&&res.sign<0) {res=res+b+b;res.addsmall(-1);b.addsmall(-1);}
-    return b;
+	}
+	if (ln == 2)
+	{
+		ll a = ((ll)n.ptr[1] << Blen) + n.ptr[0], b = sqrt(a) + 1;
+		b = (b + a / b) / 2;
+		while (b * b > a) { b--; }
+		if (needres) { res = a - b * b; }
+		return b;
+	}
+	integer b = sqrt((double)((ll)n.ptr[2] * Base + n.ptr[1]) * Base + n.ptr[0]) + 1;
+	res = integer(n) - b * b;
+	while (res.num.back() && res.sign < 0) { res = res + b + b; res.addsmall(-1); b.addsmall(-1); }
+	return b;
 }
 
-integer integer::sqrtdc(const integer::view&n,integer&res,bool needres)
+integer integer::sqrtdc(const integer::view& n, integer& res, bool needres)
 //T=a2*b^2+a1*b+a0
 //s1^2+r1=a3
 //r=(r1*b+a1)-2*s1*q
@@ -1196,55 +1195,55 @@ integer integer::sqrtdc(const integer::view&n,integer&res,bool needres)
 //v=T-(s-1)^2=a0+(r+2*s1)b-(q-1)^2,而归一化2*s1>b,q<b故>0
 //当完全平方,假设s偏大1,T-s^2=1-2*s<a0+b*r-q^2,矛盾
 {
-    int ns=n.len;
-    if(ns<4){return sqrtsmall(n,res,1);}
-    int h=ns/4;
-    integer s1=sqrtdc(integer::view(n.ptr,h*2,ns-1,1),res,1);
-	if(!res.num.back()){res=integer::view(n.ptr,h,h*2-1,1);}
+	int ns = n.len;
+	if (ns < 4) { return sqrtsmall(n, res, 1); }
+	int h = ns / 4;
+	integer s1 = sqrtdc(integer::view(n.ptr, h * 2, ns - 1, 1), res, 1);
+	if (!res.num.back()) { res = integer::view(n.ptr, h, h * 2 - 1, 1); }
 	else
 	{
-		res=res.shift(h);
-		for(int i=0;i<h;i++){res.num[i]=n.ptr[h+i];}
+		res = res.shift(h);
+		for (int i = 0; i < h; i++) { res.num[i] = n.ptr[h + i]; }
 	}
-    integer q=integer::divide(res,s1+s1,res);
-    s1=s1.shift(h)+q;
-    if(needres){
-        if(!res.num.back()){res=integer::view(n.ptr,0,h-1,1);}
+	integer q = integer::divide(res, s1 + s1, res);
+	s1 = s1.shift(h) + q;
+	if (needres) {
+		if (!res.num.back()) { res = integer::view(n.ptr, 0, h - 1, 1); }
 		else
 		{
-			res=res.shift(h);
-			for(int i=0;i<h;i++){res.num[i]=n.ptr[i];}
+			res = res.shift(h);
+			for (int i = 0; i < h; i++) { res.num[i] = n.ptr[i]; }
 		}
-        res=res-q*q;
-        if(res.num.back()&&res.sign<0)
-        {
-            res=res+(s1+s1);
-            res.addsmall(-1);
-            s1.addsmall(-1);
-        }
-    }
-    return s1;
+		res = res - q * q;
+		if (res.num.back() && res.sign < 0)
+		{
+			res = res + (s1 + s1);
+			res.addsmall(-1);
+			s1.addsmall(-1);
+		}
+	}
+	return s1;
 }
 
 integer integer::isqrt(bool floor) const
 {
-    integer res;
-    if(num.size()<4){return sqrtsmall(*this,res,0);}
-	int m=0;
-	while ((num.back() << m) < Base / 4){m +=2;}
+	integer res;
+	if (num.size() < 4) { return sqrtsmall(*this, res, 0); }
+	int m = 0;
+	while ((num.back() << m) < Base / 4) { m += 2; }
 	integer tmp;
-	tmp.num.reserve(num.size()+1);
-	tmp.num=num;
+	tmp.num.reserve(num.size() + 1);
+	tmp.num = num;
 	tmp.mul2pow(m);
-	tmp=sqrtdc(tmp,res,floor&&(m==0));
-	tmp.div2pow(m/2);
-	if(m&&floor&&(tmp*tmp).absbigger(*this,0)){tmp.addsmall(-1);}
-    return tmp;
+	tmp = sqrtdc(tmp, res, floor && (m == 0));
+	tmp.div2pow(m / 2);
+	if (m && floor && (tmp * tmp).absbigger(*this, 0)) { tmp.addsmall(-1); }
+	return tmp;
 }
 
-integer integer::fftmul(const view&a,const view&b)
+integer integer::fftmul(const view& a, const view& b)
 {
-    int m = (a.len+b.len) << 1, n = 256;
+	int m = (a.len + b.len) << 1, n = 256;
 	while (n < m) { n <<= 1; }
 	if (n > lenmax || n < 0) { std::fputs("fftmul", stdout); exit(0); }
 	int n4 = n >> 2;
@@ -1252,16 +1251,16 @@ integer integer::fftmul(const view&a,const view&b)
 	c2* xx = reinterpret_cast<c2*>(&x0[0]), * yy;
 	fft(xx, n4);
 	const bool same = a.ptr == b.ptr && a.len == b.len;
-    const bool uselast=lastview.sign==n&&b.ptr==lastview.ptr&&b.len==lastview.len;
+	const bool uselast = lastview.sign == n && b.ptr == lastview.ptr && b.len == lastview.len;
 	if (same) { y0 = x0, yy = xx; }
-    else if(uselast){y0 = lasty, yy = reinterpret_cast<c2*>(&y0[0]);}
-	else { y0 = b14rrii(b, n), yy = reinterpret_cast<c2*>(&y0[0]); fft(yy, n4);}
-	middle(xx,yy,n4);
-    if(lastview.sign==0){lastview=b;lastview.sign=n;lasty=y0;}
-	else if (!same&&!uselast) { delete[]y0; }
+	else if (uselast) { y0 = lasty, yy = reinterpret_cast<c2*>(&y0[0]); }
+	else { y0 = b14rrii(b, n), yy = reinterpret_cast<c2*>(&y0[0]); fft(yy, n4); }
+	middle(xx, yy, n4);
+	if (lastview.sign == 0) { lastview = b; lastview.sign = n; lasty = y0; }
+	else if (!same && !uselast) { delete[]y0; }
 	ifft(xx, n4);
 	integer c;
-	c.num.reserve(m=a.len + b.len + 1); m>>=1;
+	c.num.reserve(m = a.len + b.len + 1); m >>= 1;
 	c.sign = a.sign * b.sign;
 	ll k = 0;
 	for (int i = 0; i < m; i++)
@@ -1285,124 +1284,124 @@ integer integer::fftmul(const view&a,const view&b)
 }
 // ============ nttmul（独占一批） ============
 
-integer integer::nttmul(const view&a,const view&b)
-    {
-        int l=a.len+b.len;
-        if(l>>26){std::fputs("nttmul reject", stdout);exit(0);}
-        int mlog2=std::min(log2lenmax-1,15),m=1<<mlog2,lenlog2=1;
-        while(m>=l&&m>8){m>>=1;mlog2--;}
-        int k=(m>>1)-1;
-        while(l>(k<<lenlog2))
-        {
-            lenlog2++;
-        }
-        int len=1<<lenlog2;
-        if(mlog2+1<lenlog2){std::fputs("nttmul need bigger log2lenmax", stdout);exit(0);}
-        const bool same=a.ptr==b.ptr&&a.len==b.len;
-        int*x=mk(a,k,m,len),*y;
-		int*tmp=new int[m+2];
-        ntt_dfs(x,mlog2,lenlog2,tmp);
-        if(same){y=x;}
-        else{y=mk(b,k,m,len);ntt_dfs(y,mlog2,lenlog2,tmp);}
-        int n=m<<1,n4=n>>2;
-        double*xx=new double[n],*yy;
-        c2*xxx=reinterpret_cast<c2*>(&xx[0]),*yyy;
-        if(same){yy=xx,yyy=xxx;}
-        else{yy=new double[n];yyy=reinterpret_cast<c2*>(&yy[0]);}
-        for(int i=0,gap=m+1,end=gap<<lenlog2;i<end;i+=gap)
-        {
-            if(y[i+m]){neg_fermat(x+i,x+i,m);continue;}
-            if(x[i+m]){neg_fermat(y+i,x+i,m);continue;}
-            b14rrii(x+i,mlog2,xxx);
-            fft(xxx,n4);
-            if(!same){b14rrii(y+i,mlog2,yyy);fft(yyy,n4);}
-            for(int i=0;i<n4;i++){xxx[i]=xxx[i].mul(yyy[i]);}
-            ifft(xxx,n4);
-            int index,j=0,jlog2=0;ull k=0;
-            for(;j<n4;j++)
-            {
-                cd w=Wi(2*j,index,jlog2,mlog2);
-                xxx[j]=xxx[j].mul(c2(w,Wi(2*j+1,index,jlog2,mlog2)));
-                ll t=std::llround(xxx[j].r.a)+k;
-                ll pre=t&Fmask;
-                k=t>>Flen;
-                t=std::llround(xxx[j].r.b)+k;
-                k=t>>Flen;
-                x[i+j]=((t&Fmask)<<Flen)+pre;
-            }
-            for(j=0;j<n4;j++)
-            {
-                ll t=std::llround(xxx[j].i.a)+k;
-                ll pre=t&Fmask;
-                k=t>>Flen;
-                t=std::llround(xxx[j].i.b)+k;
-                k=t>>Flen;
-                x[i+n4+j]=((t&Fmask)<<Flen)+pre;
-            }
-            x[i+m]=0;
-            int carry=-k;
-            for(j=0;j<m&&carry;j++)
-            {
-                carry+=x[i+j];
-                x[i+j]=carry&Bmask;
-                carry>>=Blen;
-            }
-            if(j==m)
-            {
-                if(carry>0)
-                {
-                    for(j=0;j<m&&x[i+j]==0;j++);
-                    if(j!=m)
-                    {
-                        for(int t=0;t<j;t++){x[i+t]=Bmask;}
-                        x[i+j]--;
-                    }
-                    else{x[i+m]=1;}
-                }
-                else
-                {
-                    for(j=0;j<m&&x[i+j]==Bmask;j++);
-                    for(int t=0;t<j;t++){x[i+t]=0;}
-                    x[i+j]++;
-                }
-            }
-        }
-        delete[]xx;
-        if(!same){delete[]yy;delete[]y;}
-        intt_dfs(x,mlog2,lenlog2,tmp);
-        invlen_fermat(x,mlog2,lenlog2,tmp);
-        delete[]tmp;
-        integer c;c.sign=a.sign*b.sign;
-        c.num.resize(l);
-        for(int i=0,gap=m+1,gap1=k;i<len;i++)
-        {
-            int convi=gap1*i,xi=gap*i;
-            for(int j=0;j<gap&&j<l-convi;j++)
-            {
-                c.num[convi+j]+=x[xi+j];
-            }
-        }
-        delete[]x;
-        int carry=0;
-        for(int i=0;i<l;i++)
-        {
-            carry+=c.num[i];
-            c.num[i]=carry&Bmask;
-            carry>>=Blen;
-        }
-        while(!c.num.back()&&c.num.size()>1){c.num.pop_back();}
-        return c;
-    }
+integer integer::nttmul(const view& a, const view& b)
+{
+	int l = a.len + b.len;
+	if (l >> 26) { std::fputs("nttmul reject", stdout); exit(0); }
+	int mlog2 = std::min(log2lenmax - 1, 15), m = 1 << mlog2, lenlog2 = 1;
+	while (m >= l && m > 8) { m >>= 1; mlog2--; }
+	int k = (m >> 1) - 1;
+	while (l > (k << lenlog2))
+	{
+		lenlog2++;
+	}
+	int len = 1 << lenlog2;
+	if (mlog2 + 1 < lenlog2) { std::fputs("nttmul need bigger log2lenmax", stdout); exit(0); }
+	const bool same = a.ptr == b.ptr && a.len == b.len;
+	int* x = mk(a, k, m, len), * y;
+	int* tmp = new int[m + 2];
+	ntt_dfs(x, mlog2, lenlog2, tmp);
+	if (same) { y = x; }
+	else { y = mk(b, k, m, len); ntt_dfs(y, mlog2, lenlog2, tmp); }
+	int n = m << 1, n4 = n >> 2;
+	double* xx = new double[n], * yy;
+	c2* xxx = reinterpret_cast<c2*>(&xx[0]), * yyy;
+	if (same) { yy = xx, yyy = xxx; }
+	else { yy = new double[n]; yyy = reinterpret_cast<c2*>(&yy[0]); }
+	for (int i = 0, gap = m + 1, end = gap << lenlog2; i < end; i += gap)
+	{
+		if (y[i + m]) { neg_fermat(x + i, x + i, m); continue; }
+		if (x[i + m]) { neg_fermat(y + i, x + i, m); continue; }
+		b14rrii(x + i, mlog2, xxx);
+		fft(xxx, n4);
+		if (!same) { b14rrii(y + i, mlog2, yyy); fft(yyy, n4); }
+		for (int i = 0; i < n4; i++) { xxx[i] = xxx[i].mul(yyy[i]); }
+		ifft(xxx, n4);
+		int index, j = 0, jlog2 = 0; ull k = 0;
+		for (; j < n4; j++)
+		{
+			cd w = Wi(2 * j, index, jlog2, mlog2);
+			xxx[j] = xxx[j].mul(c2(w, Wi(2 * j + 1, index, jlog2, mlog2)));
+			ll t = std::llround(xxx[j].r.a) + k;
+			ll pre = t & Fmask;
+			k = t >> Flen;
+			t = std::llround(xxx[j].r.b) + k;
+			k = t >> Flen;
+			x[i + j] = ((t & Fmask) << Flen) + pre;
+		}
+		for (j = 0; j < n4; j++)
+		{
+			ll t = std::llround(xxx[j].i.a) + k;
+			ll pre = t & Fmask;
+			k = t >> Flen;
+			t = std::llround(xxx[j].i.b) + k;
+			k = t >> Flen;
+			x[i + n4 + j] = ((t & Fmask) << Flen) + pre;
+		}
+		x[i + m] = 0;
+		int carry = -k;
+		for (j = 0; j < m && carry; j++)
+		{
+			carry += x[i + j];
+			x[i + j] = carry & Bmask;
+			carry >>= Blen;
+		}
+		if (j == m)
+		{
+			if (carry > 0)
+			{
+				for (j = 0; j < m && x[i + j] == 0; j++);
+				if (j != m)
+				{
+					for (int t = 0; t < j; t++) { x[i + t] = Bmask; }
+					x[i + j]--;
+				}
+				else { x[i + m] = 1; }
+			}
+			else
+			{
+				for (j = 0; j < m && x[i + j] == Bmask; j++);
+				for (int t = 0; t < j; t++) { x[i + t] = 0; }
+				x[i + j]++;
+			}
+		}
+	}
+	delete[]xx;
+	if (!same) { delete[]yy; delete[]y; }
+	intt_dfs(x, mlog2, lenlog2, tmp);
+	invlen_fermat(x, mlog2, lenlog2, tmp);
+	delete[]tmp;
+	integer c; c.sign = a.sign * b.sign;
+	c.num.resize(l);
+	for (int i = 0, gap = m + 1, gap1 = k; i < len; i++)
+	{
+		int convi = gap1 * i, xi = gap * i;
+		for (int j = 0; j < gap && j < l - convi; j++)
+		{
+			c.num[convi + j] += x[xi + j];
+		}
+	}
+	delete[]x;
+	int carry = 0;
+	for (int i = 0; i < l; i++)
+	{
+		carry += c.num[i];
+		c.num[i] = carry & Bmask;
+		carry >>= Blen;
+	}
+	while (!c.num.back() && c.num.size() > 1) { c.num.pop_back(); }
+	return c;
+}
 
 // ============ reciprocal / isqrt / root / shiftpow / div_newton / div_bz / divide ============
 
-integer integer::reciprocal(const view& n,int l)
+integer integer::reciprocal(const view& n, int l)
 {
 	l++;
 	int k = 1;
 	int t = n.len + k;
 	int b;
-	integer tmp,xt = div_native<1>(integer(1).shift(3), view(n.ptr, n.len - 2, n.len - 1, n.sign), tmp);
+	integer tmp, xt = div_native<1>(integer(1).shift(3), view(n.ptr, n.len - 2, n.len - 1, n.sign), tmp);
 	std::vector<int>xtsize;
 	int k1 = l - xt.num.size() + 1; k1 += ((k1 & 1) == 0);
 	while (k1 > 5) { k1 = k1 / 2 + 1; k1 += ((k1 & 1) == 0); xtsize.push_back(k1); }
@@ -1425,19 +1424,19 @@ integer integer::reciprocal(const view& n,int l)
 	return xt;
 }
 
-integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
+integer integer::root(int m, bool floor, int zero)const//zero是浮点补丁
 {
 	if (!num.back() || m == 1) { return *this; }
-	if (m < 1||(zero&&m==2)) { std::fputs("root1", stdout); exit(0); }
+	if (m < 1 || (zero && m == 2)) { std::fputs("root1", stdout); exit(0); }
 	if (m == 2) { return isqrt(floor); }
-	int ns = num.size()+zero;
+	int ns = num.size() + zero;
 	int f = ns / m + (ns % m != 0);
 	const bool useyk = f > 100;
 	int k = 1 + (f > 1), need = k + 1, b, b1;
 	//view h(*this, m * (f - k));
 	//double guess = h.len == 1 ? log(h.ptr[0]) : log(((ll)h.ptr[h.len - 1] << Blen) + h.ptr[h.len - 2]) + (h.len - 2) * logBase;
-	int  hlen=ns-m*(f-k);
-	double guess = hlen == 1 ? log(num.back()) : log(((ll)num[num.size()- 1] << Blen) + num[num.size() - 2]) + (hlen - 2) * logBase;
+	int  hlen = ns - m * (f - k);
+	double guess = hlen == 1 ? log(num.back()) : log(((ll)num[num.size() - 1] << Blen) + num[num.size() - 2]) + (hlen - 2) * logBase;
 	integer target = exp(guess / m);
 	integer xt = integer(1).shift(k), q = integer(1).shift(k - 1);
 	int gap = f > 1 ? Base / 10 : 1;
@@ -1448,20 +1447,20 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 	while (xt.absbigger(q + gap, 0))
 	{
 		integer mid = (xt + q) / 2;
-		if (rate) { mid = (target * (rate - 1) + mid) / rate;}
+		if (rate) { mid = (target * (rate - 1) + mid) / rate; }
 		b = 0;
 		integer tmp = shiftpow(mid, m, need, b);
 		leftshift = m * (f - k) + b;
-		if (leftshift<zero||(leftshift-zero < num.size() && !tmp.absbigger(view(*this, leftshift-zero), 0)))
-		//由于tmp.size<2*need,而*this在浮点大小root处大小3*l,所以lefshift<zero就一定小
+		if (leftshift < zero || (leftshift - zero < num.size() && !tmp.absbigger(view(*this, leftshift - zero), 0)))
+			//由于tmp.size<2*need,而*this在浮点大小root处大小3*l,所以lefshift<zero就一定小
 		{
 			q = mid;
-			if (rate&&q.absbigger(target, 1)) { target = q + 1; rate >>= 10; }
+			if (rate && q.absbigger(target, 1)) { target = q + 1; rate >>= 10; }
 		}
 		else
 		{
 			xt = mid;
-			if (rate&&target.absbigger(xt, 1)) { target = xt - 1; rate >>= 10; }
+			if (rate && target.absbigger(xt, 1)) { target = xt - 1; rate >>= 10; }
 		}
 	}
 	if (f > 1)
@@ -1470,45 +1469,45 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 		{
 			b = 0;
 			integer tmp = shiftpow(xt, m - 1, need, b);
-			int diff = std::max((int)tmp.num.size() - (int)xt.num.size()-1,0);
+			int diff = std::max((int)tmp.num.size() - (int)xt.num.size() - 1, 0);
 			view tmpview(tmp, diff);
 			b1 = 0;
-			integer tmp1 = shiftmul(xt, tmp, need, b1).shift(b1-diff);
-			leftshift = m * (f - k) + b+diff;
-			if (num.size() > leftshift-zero) {
+			integer tmp1 = shiftmul(xt, tmp, need, b1).shift(b1 - diff);
+			leftshift = m * (f - k) + b + diff;
+			if (num.size() > leftshift - zero) {
 				//std::cout<<f<<" "<<tmp1.num.size()<<"\n";
-				view nview(*this, leftshift-zero);
+				view nview(*this, leftshift - zero);
 				abssub(tmp1.num.data(), tmp1.num.size(), nview.ptr, nview.len);
 				while (tmp1.num.size() > 1 && tmp1.num.back() == 0) { tmp1.num.pop_back(); }
 			}
-			q = div_native<1>(tmp1,tmpview,tmp1)/m;
+			q = div_native<1>(tmp1, tmpview, tmp1) / m;
 		} while (q.sign > 0 && q.num.back() && (xt = xt - q).num.back());
 		int p = k - 1;
 		integer yt; int l, yk = 0;
 		std::vector<int>kplan;
 		int k1 = f; k1 += ((k1 & 1) == 1);
 		while (k1 > 5) { k1 = k1 / 2 + 1; k1 += ((k1 & 1) == 1); kplan.push_back(k1); }
-		bool again=f<10;
-		while (k < f||again)
-		//使用diff=(xt^m-n0)/(m*xt^(m-1)),xt-=diff
-		//看似多算了xt^m但是由于有效长度翻倍,diff商长度约等于上一次xt长度而如果((m-1)*xt+n0/xt^(m-1))/m,这里的除法商长度是这一次结果xt的商长度
-		//公式采用xt=(n/base^(f-k)*m)^(1/m),n0=n/base^(f-k)*m
+		bool again = f < 10;
+		while (k < f || again)
+			//使用diff=(xt^m-n0)/(m*xt^(m-1)),xt-=diff
+			//看似多算了xt^m但是由于有效长度翻倍,diff商长度约等于上一次xt长度而如果((m-1)*xt+n0/xt^(m-1))/m,这里的除法商长度是这一次结果xt的商长度
+			//公式采用xt=(n/base^(f-k)*m)^(1/m),n0=n/base^(f-k)*m
 		{
 			xt.addsmall(1);
-			again&=k<f;
-			if (p + k > f) { p = f - k;}
+			again &= k < f;
+			if (p + k > f) { p = f - k; }
 			else if (!kplan.empty() && kplan.back() > k && kplan.back() - k < p) { p = kplan.back() - k; kplan.pop_back(); }
 			need = xt.num.size() + p + 2, b = 0, b1 = 0;
 			integer tmp = shiftpow(xt, m - 1, need, b);
-			int diff = std::max((int)tmp.num.size() - (int)xt.num.size()-1,0);
+			int diff = std::max((int)tmp.num.size() - (int)xt.num.size() - 1, 0);
 			view tmpview(tmp, diff);
-			integer tmp1 = shiftmul(xt, tmp, need, b1).shift(b1 + p-diff);//tmp1最大,决定*this折叠0边界
-			leftshift = m * (f - k) + b+diff - p;
-			if (num.size() > leftshift-zero) {
+			integer tmp1 = shiftmul(xt, tmp, need, b1).shift(b1 + p - diff);//tmp1最大,决定*this折叠0边界
+			leftshift = m * (f - k) + b + diff - p;
+			if (num.size() > leftshift - zero) {
 				//std::cout<<f<<" "<<tmp1.num.size()<<"\n";
-				view nview(*this, leftshift-zero);
+				view nview(*this, leftshift - zero);
 				int check = abssub(tmp1.num.data(), tmp1.num.size(), nview.ptr, nview.len);
-				if (check < 0) { std::fputs("root2", stdout);exit(0); }
+				if (check < 0) { std::fputs("root2", stdout); exit(0); }
 				while (tmp1.num.size() > 1 && tmp1.num.back() == 0) { tmp1.num.pop_back(); }
 			}
 			bool flag = useyk;
@@ -1536,11 +1535,11 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 				if (need > 7)
 				{
 					q = shiftmul(tmp1, yt, need, b);
-					view qview(q, l- b);
+					view qview(q, l - b);
 					integer prod = karamul(qview, tmpview);
 					tmp1.sign = abssub(tmp1.num.data(), tmp1.num.size(), prod.num.data(), prod.num.size());
 					while (tmp1.num.back() == 0 && tmp1.num.size() > 1) { tmp1.num.pop_back(); }
-					integer q1= divide(tmp1, tmpview, tmp1);
+					integer q1 = divide(tmp1, tmpview, tmp1);
 					q = addorsub(qview.ptr, qview.len, qview.sign, q1.num.data(), q1.num.size(), q1.sign, 1);
 					if (tmp1.sign == -1 && tmp1.num.back()) { q.addsmall(-1); }
 					q = q / m;
@@ -1550,7 +1549,7 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 			if (!flag)
 			{
 				//std::cout<<tmp1.num.size()-tmp.num.size()<<" "<<xt.num.size()<<"\n";
-				q = divide(tmp1,tmpview,tmp1) / m;
+				q = divide(tmp1, tmpview, tmp1) / m;
 			}
 			xt = xt.shift(p);
 			abssub(xt.num.data(), xt.num.size(), q.num.data(), q.num.size());
@@ -1558,14 +1557,14 @@ integer integer::root(int m,bool floor,int zero)const//zero是浮点补丁
 			l += p;
 			k += p;
 			p = xt.num.size() - 2;
-			if(p>2&&p<6&&zero){p--;}//浮点版本的等价again机制
+			if (p > 2 && p < 6 && zero) { p--; }//浮点版本的等价again机制
 			while (!kplan.empty() && k >= kplan.back()) { kplan.pop_back(); }
 		}
 	}
 	xt.addsmall(-1);
 	need = num.size() << 1;
-	if (floor&&shiftpow(xt, m, need, b).absbigger(*this, 0)) { xt.addsmall(-1); }
-	xt.sign=sign;
+	if (floor && shiftpow(xt, m, need, b).absbigger(*this, 0)) { xt.addsmall(-1); }
+	xt.sign = sign;
 	return xt;
 }
 
@@ -1581,57 +1580,57 @@ integer integer::shiftpow(const integer& x, int n, int need, int& b)
 	}
 	return ans;
 }
-integer integer::div_newton(const view& a, const view& b, integer& r,int bzero,bool eps)//bzero,eps是浮点补丁,bzero复用为wantqflag
+integer integer::div_newton(const view& a, const view& b, integer& r, int bzero, bool eps)//bzero,eps是浮点补丁,bzero复用为wantqflag
 {
-	bool wantq=bzero<0||eps;
-	if(bzero<0){bzero=0;}
-	int la = a.len, lb = b.len+bzero;
-	int n =std::min(24.0, la*1.0 / lb+0.2);
-	int l = (la - lb) / n + 3,l0=(la - lb) / (n+1) + 3;
-	while (l >= 512) { l >>= 1;l0>>=1;}
-	if(l>255&&l0<256){n++;}
+	bool wantq = bzero < 0 || eps;
+	if (bzero < 0) { bzero = 0; }
+	int la = a.len, lb = b.len + bzero;
+	int n = std::min(24.0, la * 1.0 / lb + 0.2);
+	int l = (la - lb) / n + 3, l0 = (la - lb) / (n + 1) + 3;
+	while (l >= 512) { l >>= 1; l0 >>= 1; }
+	if (l > 255 && l0 < 256) { n++; }
 	l = (la - lb) / n + lb + 2;
-	integer xt=reciprocal(b,l-bzero);xt.addsmall(-xt.sign);
-	if(r.num.data()!=a.ptr||r.num.size()!=a.len){r=a;}
-	integer q; 
-	if(wantq){q.num.assign(la - lb + 1, 0);}
-    view bview;double*db;
-    if(n>1){trycatch();bview.sign=0;}
+	integer xt = reciprocal(b, l - bzero); xt.addsmall(-xt.sign);
+	if (r.num.data() != a.ptr || r.num.size() != a.len) { r = a; }
+	integer q;
+	if (wantq) { q.num.assign(la - lb + 1, 0); }
+	view bview; double* db;
+	if (n > 1) { trycatch(); bview.sign = 0; }
 	for (int i = 0; i < n && r.num.size() > lb + 4; i++) {
 		int lr = r.num.size(), start = lr - l;
 		if (start < 0) { start = 0; }
 		view cutview(r.num.data(), start, lr - 1, r.sign);
 		int need = cutview.len - lb + 2, shift = 0;
-        if(lastview.sign>0&&need<lastview.len&&need*1.3>lastview.len){need=lastview.len;}
-		integer p = shiftmul(cutview,xt, need, shift);
+		if (lastview.sign > 0 && need<lastview.len && need * 1.3>lastview.len) { need = lastview.len; }
+		integer p = shiftmul(cutview, xt, need, shift);
 		view pview(p, l - shift);
-		if(start==0&&eps)
+		if (start == 0 && eps)
 		{
-			q.shiftadd(pview,0);
-			if(n>1){endcatch();if(bview.sign>0){delete[]db;}}
+			q.shiftadd(pview, 0);
+			if (n > 1) { endcatch(); if (bview.sign > 0) { delete[]db; } }
 			while (q.num.size() > 1 && q.num.back() == 0) { q.num.pop_back(); }
 			q.sign = a.sign * b.sign;
 			return q;
 		}
-        view lastviewtmp;double*lastytmp;
-        lastviewtmp=lastview,lastytmp=lasty;
-        lastview=bview,lasty=db;
-		integer now = karamul(pview,b);
-        bview=lastview,db=lasty;
-        lastview=lastviewtmp,lasty=lastytmp;
-		if (abssub(r.num.data() + start+bzero, std::min(l, lr)-bzero, now.num.data(), now.num.size()) < 0) { std::fputs("div_newton1", stdout); exit(0); }
-		if(wantq){q.shiftadd(pview, start);}
+		view lastviewtmp; double* lastytmp;
+		lastviewtmp = lastview, lastytmp = lasty;
+		lastview = bview, lasty = db;
+		integer now = karamul(pview, b);
+		bview = lastview, db = lasty;
+		lastview = lastviewtmp, lasty = lastytmp;
+		if (abssub(r.num.data() + start + bzero, std::min(l, lr) - bzero, now.num.data(), now.num.size()) < 0) { std::fputs("div_newton1", stdout); exit(0); }
+		if (wantq) { q.shiftadd(pview, start); }
 		while (!r.num.back() && r.num.size() > 1) { r.num.pop_back(); }
 	}
-    if(n>1){endcatch();if(bview.sign>0){delete[]db;}}
+	if (n > 1) { endcatch(); if (bview.sign > 0) { delete[]db; } }
 	if (r.num.size() > lb + 4) { std::fputs("div_newton2", stdout); exit(0); }
-	if(bzero>0){r.div2pow(bzero*Blen);}
-	if(wantq)
+	if (bzero > 0) { r.div2pow(bzero * Blen); }
+	if (wantq)
 	{
 		q.shiftadd(div_native<1>(r, b, r), 0);
 		while (q.num.size() > 1 && q.num.back() == 0) { q.num.pop_back(); }
 	}
-	else{div_native<0>(r, b, r);}
+	else { div_native<0>(r, b, r); }
 	q.sign = a.sign * b.sign;
 	r.sign = a.sign;
 	return q;
@@ -1639,55 +1638,55 @@ integer integer::div_newton(const view& a, const view& b, integer& r,int bzero,b
 
 integer integer::div_bz(const view& a, const view& b, integer& r)
 {
-	int m=1,back=b.ptr[b.len-1];
-	while(Base>(back<<m)){m++;}m--;
-	bool needcopy=r.num.data()!=a.ptr||r.num.size()!=a.len;
-	r.num.reserve(a.len+1);
-	if(needcopy){r=a;}
+	int m = 1, back = b.ptr[b.len - 1];
+	while (Base > (back << m)) { m++; }m--;
+	bool needcopy = r.num.data() != a.ptr || r.num.size() != a.len;
+	r.num.reserve(a.len + 1);
+	if (needcopy) { r = a; }
 	r.mul2pow(m);
-	if(r.num.size()==a.len){r.num.push_back(0);}
-	integer bb=b;bb.mul2pow(m);
-	int bblen=bb.num.size(),bblen2=bblen<<1;
-	integer q;q.num.resize(r.num.size()-bblen+1);
-	int i=r.num.size()-bblen2;
-	while(i>-1)
+	if (r.num.size() == a.len) { r.num.push_back(0); }
+	integer bb = b; bb.mul2pow(m);
+	int bblen = bb.num.size(), bblen2 = bblen << 1;
+	integer q; q.num.resize(r.num.size() - bblen + 1);
+	int i = r.num.size() - bblen2;
+	while (i > -1)
 	{
-		div_4n_2n(r.num.data()+i,bblen2,bb.num.data(),bblen,q,i);
-		i-=bblen;
-		int j=i;
-		while(j+bblen2>0&&r.num[j+bblen2-1]==0){j--;}
-		if(i!=j){i=j+(r.num[j+bblen2-1]>=bb.num.back());}
+		div_4n_2n(r.num.data() + i, bblen2, bb.num.data(), bblen, q, i);
+		i -= bblen;
+		int j = i;
+		while (j + bblen2 > 0 && r.num[j + bblen2 - 1] == 0) { j--; }
+		if (i != j) { i = j + (r.num[j + bblen2 - 1] >= bb.num.back()); }
 	}
-	i+=bblen2;
-	if(i){div_4n_2n(r.num.data(),i,bb.num.data(),bblen,q,0);}
+	i += bblen2;
+	if (i) { div_4n_2n(r.num.data(), i, bb.num.data(), bblen, q, 0); }
 	r.num.resize(bblen);
-	while(r.num.size()>1&&r.num.back()==0){r.num.pop_back();}
-	while(q.num.size()>1&&q.num.back()==0){q.num.pop_back();}
+	while (r.num.size() > 1 && r.num.back() == 0) { r.num.pop_back(); }
+	while (q.num.size() > 1 && q.num.back() == 0) { q.num.pop_back(); }
 	r.div2pow(m);
-	r.sign=a.sign;
-	q.sign=a.sign*b.sign;
+	r.sign = a.sign;
+	q.sign = a.sign * b.sign;
 	return q;
 }
 
 integer integer::divide(const view& a, const view& b, integer& r, bool wantq)
 {
-    int la = a.len, lb = b.len;
-    if (la < lb) { r = a; return 0; }
-    float f = (float)la / lb;
-    if (la > 200 && lb > 50 && (la - lb > 100 || f > 3))
-    {
-        if (lb < 400 - f * 30 && f < 2.6) { return div_bz(a, b, r); }
-        if (wantq) { return div_newton(a, b, r,-1); }
-        else       { return div_newton(a, b, r); }
-    }
-    if (wantq) { return div_native<true>(a, b, r); }
-    else       { return div_native<false>(a, b, r); }
+	int la = a.len, lb = b.len;
+	if (la < lb) { r = a; return 0; }
+	float f = (float)la / lb;
+	if (la > 200 && lb > 50 && (la - lb > 100 || f > 3))
+	{
+		if (lb < 400 - f * 30 && f < 2.6) { return div_bz(a, b, r); }
+		if (wantq) { return div_newton(a, b, r, -1); }
+		else { return div_newton(a, b, r); }
+	}
+	if (wantq) { return div_native<true>(a, b, r); }
+	else { return div_native<false>(a, b, r); }
 }
 
 integer integer::mod_positive(const integer& b)const
 {
 	integer r;
-	divide(*this, b, r,0);
+	divide(*this, b, r, 0);
 	if (r.sign < 0 && r.num.back())
 	{
 		r.num.resize(b.num.size());
@@ -1700,7 +1699,7 @@ integer integer::mod_positive(const integer& b)const
 
 int integer::ctz()const
 {
-	if(!num.back()){std::fputs("ctz", stdout);exit(0);}
+	if (!num.back()) { std::fputs("ctz", stdout); exit(0); }
 	int i = 0;
 	for (; i < num.size() - 1 && num[i] == 0; i++);
 	int h = num[i]; i *= Blen;
@@ -1714,12 +1713,12 @@ void integer::mod2pow(int n)
 	if (end >= num.size()) { return; }
 	num[end] &= (1 << n) - 1;
 	num.resize(end + 1);
-	while(num.size()>1&&!num.back()){num.pop_back();}
+	while (num.size() > 1 && !num.back()) { num.pop_back(); }
 }
 
 void integer::div2pow(int n)
 {
-	if(n<1){return;}
+	if (n < 1) { return; }
 	int start = n / Blen, i = 0; n %= Blen;
 	int m = Blen - n, mask = (1 << n) - 1;
 	for (; start + 1 < num.size(); i++)
@@ -1739,7 +1738,7 @@ void integer::div2pow(int n)
 
 void integer::mul2pow(int n)
 {
-	if (!num.back()||n<1) { return; }
+	if (!num.back() || n < 1) { return; }
 	int start = n / Blen; n %= Blen;
 	int m = Blen - n, mask = (1 << m) - 1, ns = num.size();
 	num.resize(start + ns + 1);
@@ -1811,9 +1810,9 @@ void integer::mul_core(std::vector<integer>& level, int& zeros)
 			while (i < (int)b.num.size() - 1 && b.num[i] == 0) i++;
 			zeros += i; view b_view(b, i);
 			nextlevel.push_back(karamul(a_view, b_view));
-			integer u,v;
-			std::swap(a,u);
-		 	std::swap(b,v);
+			integer u, v;
+			std::swap(a, u);
+			std::swap(b, v);
 		}
 		if (s % 2) { nextlevel.push_back(level.back()); }
 		level = std::move(nextlevel);
@@ -1850,7 +1849,7 @@ integer C_core(int e, int s, int  e_s, int& zeros)
 		int a = 0; ll c = p;
 		while (n >= c) { a += n / (int)c; c *= p; }
 		return a;
-	};
+		};
 	a = cnt(e, p[0]) - cnt(s, p[0]) - cnt(e_s, p[0]);
 	u.clear();
 	for (int i = 1; i < p.size(); i++)
@@ -1870,7 +1869,7 @@ integer C_core(int e, int s, int  e_s, int& zeros)
 		if (s == e) { l.push_back(p[e]); }
 		integer::mul_core(l, s);
 		return l.back();
-	};
+		};
 	std::vector<integer>l;
 	b = cnt(e, 2) - cnt(s, 2) - cnt(e_s, 2);
 	for (int i = 0, j = 0; i < u.size() - 1; j = u[i], i += 2)
@@ -1878,14 +1877,14 @@ integer C_core(int e, int s, int  e_s, int& zeros)
 		l.push_back(power(mul_lambda(j, u[i]), u[i + 1]));
 	}
 	integer::mul_core(l, s);
-	l[0].mul2pow(b%Blen);
+	l[0].mul2pow(b % Blen);
 	zeros += b / Blen;
 	return l[0];
 }
 
 integer mul(std::vector<integer>& level)
 {
-	if(level.empty()){return 1;}
+	if (level.empty()) { return 1; }
 	int zeros = 0; integer::mul_core(level, zeros); return level.back().shift(zeros);
 }
 
@@ -1937,14 +1936,14 @@ void gcdshift1(integer& x, integer& y, const integer& A, const integer& B, const
 }
 
 void gcdshift2(integer& a, integer& b, integer& c, integer& d,
-			   const integer& A, const integer& B, const integer& C, const integer& D)
+	const integer& A, const integer& B, const integer& C, const integer& D)
 {
 	integer u, v;
 	std::swap(u, a); a = u * A + b * C; b = u * B + b * D;
 	std::swap(v, c); c = v * A + d * C; d = v * B + d * D;
 }
 
-void gcdshift1_inplace(integer&x,integer&y,ll A,ll B,ll C,ll D)
+void gcdshift1_inplace(integer& x, integer& y, ll A, ll B, ll C, ll D)
 {
 	int i = 0; ll kx = 0, ky = 0;
 	for (; i < y.num.size(); i++) {
@@ -1962,7 +1961,7 @@ void gcdshift1_inplace(integer&x,integer&y,ll A,ll B,ll C,ll D)
 	while (y.num.size() > 1 && y.num.back() == 0) y.num.pop_back();
 }
 
-void gethigh(integer&x,integer&y,ll&xh,ll&yh)
+void gethigh(integer& x, integer& y, ll& xh, ll& yh)
 {
 	xh = x.num.back(), yh = y.num.back();
 	if (x.num.size() > 1)
@@ -1977,9 +1976,9 @@ void gethigh(integer&x,integer&y,ll&xh,ll&yh)
 
 bool lehmer(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d)
 {
-	if (d) { a->sign *= x.sign; c->sign *= x.sign; b->sign *= y.sign; d->sign *= y.sign;}
+	if (d) { a->sign *= x.sign; c->sign *= x.sign; b->sign *= y.sign; d->sign *= y.sign; }
 	x.sign = y.sign = 1;
-	ll xh,yh;gethigh(x,y,xh,yh);
+	ll xh, yh; gethigh(x, y, xh, yh);
 	ll A = 1, B = 0, C = 0, D = 1, q, u, v, check;
 	while ((u = yh + B) && (v = yh + D) && (check = xh + C - (q = (xh + A) / u) * v) > -1 && check < v)
 	{
@@ -1989,7 +1988,7 @@ bool lehmer(integer& x, integer& y, integer* a, integer* b, integer* c, integer*
 	}
 	if (B)
 	{
-		gcdshift1_inplace(x,y,A,B,C,D);
+		gcdshift1_inplace(x, y, A, B, C, D);
 		auto shift2 = [](integer& a, integer& b, ll A, ll B, ll C, ll D) {
 			int i = 0; ll ka = 0, kb = 0;
 			if (!b.num.back()) b.sign = -a.sign;
@@ -2010,8 +2009,8 @@ bool lehmer(integer& x, integer& y, integer* a, integer* b, integer* c, integer*
 			while (kb) { b.num.push_back(kb & Bmask); kb >>= Blen; }
 			b.sign *= (D > 0 ? 1 : -1);
 			a.sign = -b.sign;
-		};
-		if (d) {shift2(*a, *b, A, B, C, D), shift2(*c, *d, A, B, C, D);}
+			};
+		if (d) { shift2(*a, *b, A, B, C, D), shift2(*c, *d, A, B, C, D); }
 	}
 	return B;
 }
@@ -2032,50 +2031,50 @@ int jacobi(const integer& a, const integer& b)
 			if (s == -1 && k % 2) { m = -m; }
 		}
 		if (y.num.size() == 1 && y.num[0] == 1) { return m; }
-		int xl=x.num[0]&3,yl=y.num[0]&3;
-		if(x.num.size()<y.num.size()+2)
+		int xl = x.num[0] & 3, yl = y.num[0] & 3;
+		if (x.num.size() < y.num.size() + 2)
 		{
-			ll xh,yh;
-			gethigh(x,y,xh,yh);
+			ll xh, yh;
+			gethigh(x, y, xh, yh);
 			ll A = 1, B = 0, C = 0, D = 1, q, u, v, check;
-			while ((u = yh + B) && (v = yh + D) && (check = xh + C - (q = (xh + A) / u) * v) > -1 &&check < v)
+			while ((u = yh + B) && (v = yh + D) && (check = xh + C - (q = (xh + A) / u) * v) > -1 && check < v)
 			{
-				bool odd=q&1;
-				if(odd){if(check<<6<yh){break;}q++;}
-				if(xl==3&&yl==3){m=-m;}
+				bool odd = q & 1;
+				if (odd) { if (check << 6 < yh) { break; }q++; }
+				if (xl == 3 && yl == 3) { m = -m; }
 				u = A, A = B, B = u - B * q;
 				u = C, C = D, D = u - C * q;
 				u = xh, xh = yh, yh = u - yh * q;
-				u = xl, xl = yl, yl = (u - yl * (q&3))&3;
-				if(odd)
+				u = xl, xl = yl, yl = (u - yl * (q & 3)) & 3;
+				if (odd)
 				{
-					B=-B,D=-D,yh=-yh,yl=4-yl;
-					if(xl==3){m=-m;}
+					B = -B, D = -D, yh = -yh, yl = 4 - yl;
+					if (xl == 3) { m = -m; }
 				}
 			}
-			if(B){gcdshift1_inplace(x,y,A,B,C,D);continue;}
+			if (B) { gcdshift1_inplace(x, y, A, B, C, D); continue; }
 		}
-		if(xl==3&&yl==3){m=-m;}
-		x %=y;
+		if (xl == 3 && yl == 3) { m = -m; }
+		x %= y;
 		std::swap(x, y);
 	}
 	return b.num.size() == 1 && b.num[0] == 1;
 }
 
-void gcdshift3(integer&x,integer&xn,int m)
+void gcdshift3(integer& x, integer& xn, int m)
 {
-	const bool absadd=(x.sign==xn.sign);
-	int h=(int)xn.num.size()+m+absadd-(int)x.num.size();
-	if(h>0){x.num.insert(x.num.end(),h,0);}
-	if(absadd)
+	const bool absadd = (x.sign == xn.sign);
+	int h = (int)xn.num.size() + m + absadd - (int)x.num.size();
+	if (h > 0) { x.num.insert(x.num.end(), h, 0); }
+	if (absadd)
 	{
-		x.shiftadd(xn,m);
+		x.shiftadd(xn, m);
 	}
 	else
 	{
-		x.sign*=integer::abssub(x.num.data(),x.num.size(),xn.num.data(),xn.num.size(),m);
+		x.sign *= integer::abssub(x.num.data(), x.num.size(), xn.num.data(), xn.num.size(), m);
 	}
-	while(x.num.size()>1&&x.num.back()==0){x.num.pop_back();}
+	while (x.num.size() > 1 && x.num.back() == 0) { x.num.pop_back(); }
 }
 template<bool flag>
 void hgcd(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d)
@@ -2083,7 +2082,7 @@ void hgcd(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d
 	int m = x.num.size() / 2;
 	if (m < 100)
 	{
-		if constexpr(!flag){std::fputs("hgcd:small  dont in loop", stdout);exit(0);}
+		if constexpr (!flag) { std::fputs("hgcd:small  dont in loop", stdout); exit(0); }
 		while (y.num.back() && y.num.size() >= m)
 		{
 			int l = y.num.size();
@@ -2097,36 +2096,36 @@ void hgcd(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d
 		}return;
 	}
 	else if (y.num.size() - 1 < m) { return; }
-	integer A(1), B(0), C(0), D(1), xn,yn;
-	hgcd<1>(xn=integer::view(x.num.data(), m, x.num.size() - 1, x.sign),yn=integer::view(y.num.data(), m, y.num.size() - 1, y.sign), &A, &B, &C, &D);
-	x.num.resize(m),y.num.resize(m);
-	while(x.num.size()>1&&x.num.back()==0){x.num.pop_back();}
-	while(y.num.size()>1&&y.num.back()==0){y.num.pop_back();}
+	integer A(1), B(0), C(0), D(1), xn, yn;
+	hgcd<1>(xn = integer::view(x.num.data(), m, x.num.size() - 1, x.sign), yn = integer::view(y.num.data(), m, y.num.size() - 1, y.sign), &A, &B, &C, &D);
+	x.num.resize(m), y.num.resize(m);
+	while (x.num.size() > 1 && x.num.back() == 0) { x.num.pop_back(); }
+	while (y.num.size() > 1 && y.num.back() == 0) { y.num.pop_back(); }
 	gcdshift1(x, y, A, B, C, D);
-	gcdshift3(x,xn,m);
-	gcdshift3(y,yn,m);
-	if constexpr(flag){gcdshift2(*a, *b, *c, *d, A, B, C, D);}
+	gcdshift3(x, xn, m);
+	gcdshift3(y, yn, m);
+	if constexpr (flag) { gcdshift2(*a, *b, *c, *d, A, B, C, D); }
 	if (!y.num.back() || y.num.size() - 1 < m) { return; }
-	D= integer::divide(x, y, x);
-	if constexpr(flag)
+	D = integer::divide(x, y, x);
+	if constexpr (flag)
 	{
-		gcdshift(*a,*b,D);
-		gcdshift(*c,*d,D);
+		gcdshift(*a, *b, D);
+		gcdshift(*c, *d, D);
 	}
-	std::swap(x,y);
+	std::swap(x, y);
 	if (y.num.back() && y.num.size() > m)
 	{
 		int k = 2 * m - (int)x.num.size();
-		if (k<0) { std::fputs("hgcd", stdout); exit(0); }
-		A=D=1,B=C=0;
-		hgcd<1>(xn=integer::view(x.num.data(), k, x.num.size() - 1, x.sign),yn=integer::view(y.num.data(), k, y.num.size() - 1, y.sign), &A, &B, &C, &D);
-		x.num.resize(k),y.num.resize(k);
-		while(x.num.size()>1&&x.num.back()==0){x.num.pop_back();}
-		while(y.num.size()>1&&y.num.back()==0){y.num.pop_back();}
+		if (k < 0) { std::fputs("hgcd", stdout); exit(0); }
+		A = D = 1, B = C = 0;
+		hgcd<1>(xn = integer::view(x.num.data(), k, x.num.size() - 1, x.sign), yn = integer::view(y.num.data(), k, y.num.size() - 1, y.sign), &A, &B, &C, &D);
+		x.num.resize(k), y.num.resize(k);
+		while (x.num.size() > 1 && x.num.back() == 0) { x.num.pop_back(); }
+		while (y.num.size() > 1 && y.num.back() == 0) { y.num.pop_back(); }
 		gcdshift1(x, y, A, B, C, D);
-		gcdshift3(x,xn,k);
-		gcdshift3(y,yn,k);
-		if constexpr(flag){gcdshift2(*a, *b, *c, *d, A, B, C, D);}
+		gcdshift3(x, xn, k);
+		gcdshift3(y, yn, k);
+		if constexpr (flag) { gcdshift2(*a, *b, *c, *d, A, B, C, D); }
 	}
 }
 
@@ -2138,7 +2137,7 @@ integer gcd(const integer& m, const integer& n)
 	{
 		while (y.num.size() > 1500 && 10 * y.num.size() > 9 * x.num.size())
 		{
-			hgcd<0>(x, y,0,0,0,0);
+			hgcd<0>(x, y, 0, 0, 0, 0);
 		}
 		if (y.num.back())
 		{
@@ -2171,7 +2170,7 @@ integer euclid(const integer& m, const integer& n, integer& a, integer& c)
 		}
 		if (y.num.size() > 900)
 		{
-			integer q=integer::divide(x,y,x);
+			integer q = integer::divide(x, y, x);
 			gcdshift(a, b, q);
 			gcdshift(c, d, q);
 			std::swap(x, y);
@@ -2184,7 +2183,7 @@ integer euclid(const integer& m, const integer& n, integer& a, integer& c)
 		{
 			if (!(x.num.size() < y.num.size() + 2 && lehmer(x, y, &A, &B, &C, &D)))
 			{
-				integer q=integer::divide(x,y,x);
+				integer q = integer::divide(x, y, x);
 				gcdshift(A, B, q);
 				gcdshift(C, D, q);
 				std::swap(x, y);
@@ -2210,31 +2209,31 @@ integer inv(const integer& a, const integer& p)
 	return t.mod_positive(p);
 }
 
-integer invbasepower(const integer&a,int m)//a>0的奇数
+integer invbasepower(const integer& a, int m)//a>0的奇数
 {
 	std::vector<int>mplan;
 	mplan.push_back(m);
-	while(m>1)
+	while (m > 1)
 	{
-		m=m/2+(m&1);
+		m = m / 2 + (m & 1);
 		mplan.push_back(m);
 	}mplan.pop_back();
-	unsigned int x1=1,a1=a.num[0];
-	for(int i=1;i<32;i<<=1)
+	unsigned int x1 = 1, a1 = a.num[0];
+	for (int i = 1; i < 32; i <<= 1)
 	{
-		x1=x1*(2-a1*x1);
+		x1 = x1 * (2 - a1 * x1);
 	}
-	integer  x=x1;x.num.resize(1);
-	while(!mplan.empty())
+	integer  x = x1; x.num.resize(1);
+	while (!mplan.empty())
 	{
-		m=mplan.back();mplan.pop_back();
-		bool odd=m&1;m+=odd;
-		integer tmp=integer::karamul(integer::view(a.num.data(), 0,std::min(m,(int)a.num.size())-1,1),x,0,m);
-		while(tmp.num.size()>1&&tmp.num.back()==0){tmp.num.pop_back();}
+		m = mplan.back(); mplan.pop_back();
+		bool odd = m & 1; m += odd;
+		integer tmp = integer::karamul(integer::view(a.num.data(), 0, std::min(m, (int)a.num.size()) - 1, 1), x, 0, m);
+		while (tmp.num.size() > 1 && tmp.num.back() == 0) { tmp.num.pop_back(); }
 		tmp.addsmall(-2);
-		x=integer::karamul(x,integer::view(tmp.num.data(), 0,std::min(m,(int)tmp.num.size())-1, tmp.sign),0,m-odd);
-		x.num.resize(std::min(m-odd,(int)x.num.size()));
-		x.sign*=-1;
+		x = integer::karamul(x, integer::view(tmp.num.data(), 0, std::min(m, (int)tmp.num.size()) - 1, tmp.sign), 0, m - odd);
+		x.num.resize(std::min(m - odd, (int)x.num.size()));
+		x.sign *= -1;
 	}
 	return x;
 }
@@ -2248,51 +2247,51 @@ void mont::init()
 {
 	m = p.num.size();
 	integer n = integer(1).shift(m);
-	a=invbasepower(p,m);
-	a.sign*=-1;
-	if(a.sign<0){a=a+n;}
+	a = invbasepower(p, m);
+	a.sign *= -1;
+	if (a.sign < 0) { a = a + n; }
 	f = n % p;
 	b = f * f % p;
 }
 
-bool mont::karamulchoosemultiply(integer::view a,integer::view b)
+bool mont::karamulchoosemultiply(integer::view a, integer::view b)
 {
 	if (a.len < b.len) { std::swap(a, b); }
-	bool canfft=a.len + b.len <= halflen;
-	if (b.len < 80 || (b.len < 160 &&((!canfft)||a.len * b.len < 30000))) { return 1; }
+	bool canfft = a.len + b.len <= halflen;
+	if (b.len < 80 || (b.len < 160 && ((!canfft) || a.len * b.len < 30000))) { return 1; }
 	return 0;
 }
 
 integer mont::out(const integer& x)
 {
-	if(!x.num.back()){return 0;}
-	integer tmp = integer::karamul(fastmod(x), a,0,m);
-	integer::view tmpview=fastmod(tmp);
-	integer u=integer::karamul(p, tmpview,std::max(0,m-5));
-	int carry=0;
-	if(m>5&&karamulchoosemultiply(p,tmpview))
+	if (!x.num.back()) { return 0; }
+	integer tmp = integer::karamul(fastmod(x), a, 0, m);
+	integer::view tmpview = fastmod(tmp);
+	integer u = integer::karamul(p, tmpview, std::max(0, m - 5));
+	int carry = 0;
+	if (m > 5 && karamulchoosemultiply(p, tmpview))
 	{
-		bool add1=0;
-		for(int i=0,end=std::min((int)x.num.size(),m-1);i<end;i++){add1|=x.num[i]!=0;}
-		int shouldbe=(Base-add1-(x.num.size()<m?0:x.num[m-1]))&Bmask;
-		if(u.num.size()>=m){carry=u.num[m-1]>shouldbe;}
+		bool add1 = 0;
+		for (int i = 0, end = std::min((int)x.num.size(), m - 1); i < end; i++) { add1 |= x.num[i] != 0; }
+		int shouldbe = (Base - add1 - (x.num.size() < m ? 0 : x.num[m - 1])) & Bmask;
+		if (u.num.size() >= m) { carry = u.num[m - 1] > shouldbe; }
 		//u(m-1)处来自低位量级eps=m*base^2/base^4=0,但是考虑全Bmask影响无法忽略eps=1
 		//u(m-1)+carry=shouldbe mod base,由eps=1得carry=0或者1 
 		//仅需修正u(m-1)=bmask,shouldbe=0情形,此时向上产生一个进位,判据u(m-1)>shouldbe
 		//其余情况不会向上进位
-		if(x.num.size()>=m){add1|=x.num[m-1]!=0;}
-		carry+=add1;
-		int end=m;
-		if(u.num.size()<=m){u.num.resize(1);end=1;}
-		for(int i=0;i<end;i++){u.num[i]=0;}
+		if (x.num.size() >= m) { add1 |= x.num[m - 1] != 0; }
+		carry += add1;
+		int end = m;
+		if (u.num.size() <= m) { u.num.resize(1); end = 1; }
+		for (int i = 0; i < end; i++) { u.num[i] = 0; }
 	}
-	integer t=x+u;
-	t.div2pow(m*Blen);
+	integer t = x + u;
+	t.div2pow(m * Blen);
 	t.addsmall(carry);
 	if (!p.absbigger(t, 0))
 	{
 		integer::abssub(t.num.data(), t.num.size(), p.num.data(), p.num.size());
-		while (t.num.size() > 1 && t.num.back()== 0) { t.num.pop_back(); }
+		while (t.num.size() > 1 && t.num.back() == 0) { t.num.pop_back(); }
 	}
 	return t;
 }
@@ -2376,11 +2375,11 @@ integer mod::pow_exponent_m(const integer& u, const std::vector<int>& l, int w)
 {
 	if (l.empty()) { return 1; }
 	std::vector<integer>b; b.push_back(u);
-	integer a = integer::karamul(u,u,0,m); a.mod2pow(m);
+	integer a = integer::karamul(u, u, 0, m); a.mod2pow(m);
 	w = (1 << (w - 1)) - 1;
 	for (int i = 0; i < w; i++)
 	{
-		integer tmp = integer::karamul(a,b.back(),0,m);
+		integer tmp = integer::karamul(a, b.back(), 0, m);
 		tmp.mod2pow(m);
 		b.push_back(tmp);
 	}
@@ -2389,11 +2388,11 @@ integer mod::pow_exponent_m(const integer& u, const std::vector<int>& l, int w)
 	for (int j = 0; j < l[ls - 1]; j++) { a = a * a; a.mod2pow(m); }
 	for (int i = ls - 4; i > -1; i -= 2)
 	{
-		a = integer::karamul(a,b[l[i]],0,m);
+		a = integer::karamul(a, b[l[i]], 0, m);
 		a.mod2pow(m);
 		for (int j = 0; j < l[i + 1]; j++)
 		{
-			a = integer::karamul(a,a,0,m);
+			a = integer::karamul(a, a, 0, m);
 			a.mod2pow(m);
 		}
 	}
@@ -2408,7 +2407,7 @@ mod::mod(const integer& x)
 	if (a1 = (y.num.size() > 1 || y.num.back() > 1))
 	{
 		a.p = std::move(y); a.init();
-		key=invbasepower(a.p,m/Blen+(m%Blen!=0));
+		key = invbasepower(a.p, m / Blen + (m % Blen != 0));
 		key.mod2pow(m);
 	}
 }
@@ -2437,7 +2436,7 @@ pairs mod::mul(const pairs& u, const pairs& v)
 	}
 	if (m)
 	{
-		ans.s =integer::karamul(u.s,v.s,0,m);
+		ans.s = integer::karamul(u.s, v.s, 0, m);
 		ans.s.mod2pow(m);
 	}
 	return ans;
@@ -2478,7 +2477,7 @@ integer mod::out(const pairs& u)
 	if (!a1) { return u.s; }
 	integer x = a.out(u.f);
 	if (!m) { return x; }
-	integer tmp =integer::karamul(u.s - x,key,0,m);
+	integer tmp = integer::karamul(u.s - x, key, 0, m);
 	tmp.mod2pow(m);
 	return x + a.p * tmp;
 }
@@ -2572,8 +2571,8 @@ integer power(const integer& x, const integer& n, const integer& p)//p>1
 		while (m >>= 1)
 		{
 			a = a * a;
-			a %=p;
-			if (m & 1) { ans = ans * a ;ans%=p; }
+			a %= p;
+			if (m & 1) { ans = ans * a; ans %= p; }
 		}
 		return ans;
 	}
@@ -2625,7 +2624,7 @@ bool lucas(const integer& x)
 	integer u;
 	if (x.num[0] % 2 == 0 ||
 		((inside(x.num[0] % 128, { 1, 9, 17, 25, 33, 41, 49, 57, 65, 73, 81, 89, 97, 105, 113, 121 }) &&
-		  ((u = x.isqrt(0)) * u).num == x.num))) {
+			((u = x.isqrt(0)) * u).num == x.num))) {
 		return 0;
 	}
 	int t = 5, s = 1;
@@ -2674,7 +2673,7 @@ integer shanks_sqrt(const integer& a, const integer& p)
 	mont q; q.p = p; q.init();
 	int w = getw(t);
 	integer y = q.pow_exponent(q.in(n), exponent(t, w), w), a0 = q.in(a),
-	x = q.pow_exponent(a0, exponent((t - 1) / 2, w), w), b = q.out(a0 * q.out(x * x));
+		x = q.pow_exponent(a0, exponent((t - 1) / 2, w), w), b = q.out(a0 * q.out(x * x));
 	x = q.out(a0 * x);
 	while (b.num != q.f.num)
 	{
@@ -2697,7 +2696,7 @@ integer shanks_sqrt(const integer& a, const integer& p)
 
 int inv_fsp(int q, int p)
 {
-	int h=p-2,a = h & 1 ? q : 1;
+	int h = p - 2, a = h & 1 ? q : 1;
 	while (h >>= 1)
 	{
 		q = q * q % p;
@@ -2708,7 +2707,7 @@ int inv_fsp(int q, int p)
 
 /* ========================= qsinit ========================= */
 
-void qsinit(integer&d,const integer&n,std::vector<int>&prime,std::vector<int>&root,std::vector<uc>&logp,uc&bound,mont&q,int&m)
+void qsinit(integer& d, const integer& n, std::vector<int>& prime, std::vector<int>& root, std::vector<uc>& logp, uc& bound, mont& q, int& m)
 {
 	d = n.isqrt(0);
 	int B = pow(d.getlog() - 2, 1.67 + 0.106 * n.num.size());
@@ -2726,23 +2725,23 @@ void qsinit(integer&d,const integer&n,std::vector<int>&prime,std::vector<int>&ro
 	for (int i = 1; i < prime.size(); i++)
 	{
 		int p = prime[i];
-		logp.push_back(log(p)*3);
+		logp.push_back(log(p) * 3);
 		root.push_back(shanks_sqrt(n, p).num[0]);
 	}
 	d = d * 14142 / (integer(m) * 10000);
-	bound = (d.getlog() + 2 * log(m) - 13)*3;
+	bound = (d.getlog() + 2 * log(m) - 13) * 3;
 	q.p = n; q.init();
 }
 
 /* ========================= qsgeta ========================= */
 
-bool qsgeta(std::vector<int>& index, std::vector<int>& prime,std::vector<int>&inva,
-			std::vector<int>&root,int&start,int&gap,std::vector<integer>&crtbase,integer&a,integer&d,integer&b)
+bool qsgeta(std::vector<int>& index, std::vector<int>& prime, std::vector<int>& inva,
+	std::vector<int>& root, int& start, int& gap, std::vector<integer>& crtbase, integer& a, integer& d, integer& b)
 {
 	if (start > std::min((int)prime.size(), 500)) { start = std::min((int)prime.size() / 4, 30); }
 	index.clear(); crtbase.clear();
 	int i = start;
-	integer tmp;tmp.num.push_back(prime[i]);
+	integer tmp; tmp.num.push_back(prime[i]);
 	do
 	{
 		index.push_back(i);
@@ -2782,7 +2781,7 @@ bool qsgeta(std::vector<int>& index, std::vector<int>& prime,std::vector<int>&in
 
 /* ========================= qsgetb ========================= */
 
-bool qsgetb(int&cnt, std::vector<int>& index,std::vector<integer>&crtbase,integer&a,integer&b)
+bool qsgetb(int& cnt, std::vector<int>& index, std::vector<integer>& crtbase, integer& a, integer& b)
 {
 	cnt++;
 	if (cnt + 1 > (1 << (index.size() - 1))) { return 0; }//只要a-b和b中一个
@@ -2798,7 +2797,7 @@ bool qsgetb(int&cnt, std::vector<int>& index,std::vector<integer>&crtbase,intege
 
 /* ========================= qsseive ========================= */
 
-void qsseive(std::vector<int>&root,std::vector<int>&inva,std::vector<int>&prime,std::vector<uc>&logp,std::vector<uc>&pos,std::vector<uc>&neg,integer&b,int m)
+void qsseive(std::vector<int>& root, std::vector<int>& inva, std::vector<int>& prime, std::vector<uc>& logp, std::vector<uc>& pos, std::vector<uc>& neg, integer& b, int m)
 {
 	for (int i = 0; i < root.size(); i++)
 	{
@@ -2822,7 +2821,7 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 	integer g;
 	auto check_lambda = [&g, &n]() -> bool {
 		return (g.num.size() > 1 || g.num[0] > 1) && g.num != n.num;
-	};
+		};
 	int B = 1, ok = 0;
 	if (pollard)
 	{
@@ -2856,7 +2855,7 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 		pollard = 0;
 	}
 	if (n.num.size() < 3) { std::fputs("pollard", stdout); exit(0); }
-	if (n.getlog()>120) { std::fputs("qs too big", stdout); exit(0); }
+	if (n.getlog() > 120) { std::fputs("qs too big", stdout); exit(0); }
 	//qs知乎学的,10^47之内保证不超过10s
 	//11111111111111111111111111122332231111111111111117791这个需要20s,通过euler的参数l调用,不要直接调用factor
 	mont q;
@@ -2872,19 +2871,19 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 		equa(int ns, int ps) { x.num.resize(ns), y.num.resize(ns), mask.resize(ps / 64 + (bool)(ps % 64 != 0)), x.sign = -1; }
 	};
 	std::vector<equa>smooth;
-	std::unordered_map<int,equa>T;
+	std::unordered_map<int, equa>T;
 	std::vector<int>index;
 	std::vector<uc>pcnt;
-	int ta = 0, tb = 0, tc = 0;uc bound;
+	int ta = 0, tb = 0, tc = 0; uc bound;
 	auto insert_lambda =
-	[&q, &prime, &smooth,&n, &ok, &ta, &tb, &tc, &bound, &index, &pcnt,&T](const integer& x, integer y) -> integer {
+		[&q, &prime, &smooth, &n, &ok, &ta, &tb, &tc, &bound, &index, &pcnt, &T](const integer& x, integer y) -> integer {
 		int  ps = prime.size();
 		equa e; e.mask.assign(ps / 64 + (bool)(ps % 64 != 0), 0);
 		int z = 0;
-		integer p=0,res;
+		integer p = 0, res;
 		for (; z < ps && (y.num.size() > 1 || y.num[0] > 1); z++)
 		{
-			p.num[0]=prime[z];
+			p.num[0] = prime[z];
 			integer q = integer::div_native<1>(y, p, res);
 			int cnt = 0;
 			while (!res.num.back())
@@ -2899,7 +2898,7 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 		int j = 0;
 		if (y.num[0] > 1)
 		{
-			tb++;if(!miller(y.num[0],{2})){return 0;}
+			tb++; if (!miller(y.num[0], { 2 })) { return 0; }
 		}
 		else { ta++; }
 		e.x = q.in(x);
@@ -2913,26 +2912,26 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 			e.mask[i / 64] |= ((unsigned long long)j) << (i % 64);
 			if (t) { e.y = e.y * power(prime[i], t); }
 		}
-		e.y%=n;
+		e.y %= n;
 		if (y.sign < 0) { e.y = e.y + n; }
 		if (y.num[0] > 1)
 		{
-			auto it=T.find(y.num[0]);
-			if (it==T.end()) 
+			auto it = T.find(y.num[0]);
+			if (it == T.end())
 			{
-				T.emplace(y.num[0],e);
+				T.emplace(y.num[0], e);
 				return 0;
 			}
 			equa& s = it->second;
 			tc++;
 			s.x.sign = 1; e.x = q.out(e.x * s.x); s.x.sign = y.num[0];
-			e.y = (e.y * y.num[0]) * s.y;integer::div_native<0>(e.y,n,e.y);
+			e.y = (e.y * y.num[0]) * s.y; integer::div_native<0>(e.y, n, e.y);
 			for (c = 0; c < cend; c += 64)
 			{
 				unsigned long long ei = e.mask[c / 64], si = s.mask[c / 64], u = ei & si;
 				for (r = 0; r < ps - c && r < 64; r++, u >>= 1)
 				{
-					if (u & 1) { e.y = e.y * prime[c + r];integer::div_native<0>(e.y,n,e.y);}
+					if (u & 1) { e.y = e.y * prime[c + r]; integer::div_native<0>(e.y, n, e.y); }
 				}
 				e.mask[c / 64] ^= si;
 			}
@@ -2946,7 +2945,7 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 			equa& s = smooth[index];
 			e.x = q.out(e.x * s.x);
 			int pre = c;
-			e.y=e.y*s.y;integer::div_native<0>(e.y,n,e.y);
+			e.y = e.y * s.y; integer::div_native<0>(e.y, n, e.y);
 			for (; c < cend; c += 64)
 			{
 				unsigned long long ei = e.mask[c / 64], si = s.mask[c / 64], u = ei & si;
@@ -2954,8 +2953,8 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 				{
 					if (u & 1)
 					{
-						e.y=e.y*prime[c+r];
-						integer::div_native<0>(e.y,n,e.y);
+						e.y = e.y * prime[c + r];
+						integer::div_native<0>(e.y, n, e.y);
 					}
 				}
 				e.mask[c / 64] ^= si;
@@ -2971,24 +2970,24 @@ integer factor(const integer& n, bool& pollard)//不质数幂
 		smooth[index] = e;
 		//std::cout << "\n    relation:" << ta + tc << " need:" << prime.size() << " |from " <<tb << " fail extract " << tc << " relation\n";
 		const int level = 2;
-		if (tb > (ta << (level + 1))) { bound ++; }if ((ta << level) > tb) { bound --; }//倾向于错误多些,快
+		if (tb > (ta << (level + 1))) { bound++; }if ((ta << level) > tb) { bound--; }//倾向于错误多些,快
 		return 0;
-	};
-	int m;integer d;
-	qsinit(d, n, prime, root, logp, bound, q,m);
+		};
+	int m; integer d;
+	qsinit(d, n, prime, root, logp, bound, q, m);
 	pcnt.resize(prime.size());
 	smooth.assign(prime.size(), equa(n.num.size(), prime.size()));
 	//flaw.assign(prime.size() << 2, equa(n.num.size(), prime.size()));
-	T.reserve(prime.size()<<2);
+	T.reserve(prime.size() << 2);
 	ok = 40;
 	integer a, b; int start = 30, gap = 1;
 	std::vector<integer>crtbase;
 	std::vector<int>inva; inva.resize(root.size());
 	int cnt = 0;
-	std::vector<uc>pos(m,0), neg(m,0);
+	std::vector<uc>pos(m, 0), neg(m, 0);
 	while (ok > 0)
 	{
-		if (!qsgetb(cnt,index,crtbase,a,b)) { cnt = 0; while (!qsgeta(index,prime,inva,root,start,gap,crtbase,a,d,b));}
+		if (!qsgetb(cnt, index, crtbase, a, b)) { cnt = 0; while (!qsgeta(index, prime, inva, root, start, gap, crtbase, a, d, b)); }
 		integer c = (b * b - n) / a;
 		qsseive(root, inva, prime, logp, pos, neg, b, m);
 		for (int i = 0; i < m; i++)
@@ -3065,27 +3064,27 @@ integer euler(const integer& x, std::vector<integer>* l, bool p)
 	return x / k * euler(k, l, p);
 }
 
-integer euler_(const integer&n,std::vector<integer>&l0)
+integer euler_(const integer& n, std::vector<integer>& l0)
 {
 	std::vector<integer>l;
-	integer phi=euler(n,&l);
-	for(int i=0;i<l.size();i++)
+	integer phi = euler(n, &l);
+	for (int i = 0; i < l.size(); i++)
 	{
-		integer g=gcd(phi,l[i]);
-		if(g.num.size()>1||g.num[0]>1)
+		integer g = gcd(phi, l[i]);
+		if (g.num.size() > 1 || g.num[0] > 1)
 		{
 			l0.push_back(l[i]);
 		}
 	}
-	for(int i=0;i<l.size();i++)
+	for (int i = 0; i < l.size(); i++)
 	{
 		std::vector<integer>tmp;
-		euler(l[i]-1,&tmp);
-		for(auto&e:tmp)
+		euler(l[i] - 1, &tmp);
+		for (auto& e : tmp)
 		{
-			int j=0;
-			for(;j<l0.size()&&l0[j].num!=e.num;j++);
-			if(j==l0.size()){l0.push_back(e);}
+			int j = 0;
+			for (; j < l0.size() && l0[j].num != e.num; j++);
+			if (j == l0.size()) { l0.push_back(e); }
 		}
 	}
 	return phi;
@@ -3103,13 +3102,13 @@ int mobius(const integer& x, bool p)
 	return a ? a * mobius(v, p) : 0;
 }
 
-int primeroot(const integer& p,const std::vector<integer>*k0)
+int primeroot(const integer& p, const std::vector<integer>* k0)
 {
 	if (p.num.size() == 1 && p.num[0] < 6) { return p.num[0] % 2 + 1; }
 	std::vector<integer>k;
-	integer x= p - 1;
-	if(k0){k=*k0;}
-	else{euler(x, &k);}
+	integer x = p - 1;
+	if (k0) { k = *k0; }
+	else { euler(x, &k); }
 	std::vector<integer>l;
 	while (l.size() < k.size())
 	{
@@ -3139,20 +3138,20 @@ int primeroot(const integer& p,const std::vector<integer>*k0)
 	}
 }
 
-integer order(const integer&a,const integer&n,integer phi,const std::vector<integer>&l0)
+integer order(const integer& a, const integer& n, integer phi, const std::vector<integer>& l0)
 {
-	integer g=gcd(a,n);
-	if(g.num.size()>1||g.num[0]>1){return 0;}
-	for(auto&e:l0)
+	integer g = gcd(a, n);
+	if (g.num.size() > 1 || g.num[0] > 1) { return 0; }
+	for (auto& e : l0)
 	{
-		integer r,next=integer::div_native<1>(phi,e,r);
+		integer r, next = integer::div_native<1>(phi, e, r);
 		do
 		{
-			integer check=power(a,next,n);
-			if(check.num.size()>1||check.num[0]>1){break;}
-			std::swap(phi,next);
-			next=integer::divide(phi,e,r);
-		} while (r.num.back()==0);
+			integer check = power(a, next, n);
+			if (check.num.size() > 1 || check.num[0] > 1) { break; }
+			std::swap(phi, next);
+			next = integer::divide(phi, e, r);
+		} while (r.num.back() == 0);
 	}
 	return phi;
 }
@@ -3175,14 +3174,14 @@ pairs fib(int n)
 
 /* ========================= indexcalculus ========================= */
 
-bool indexcalculus::smooth(integer tmp,std::vector<int>&right)
+bool indexcalculus::smooth(integer tmp, std::vector<int>& right)
 {
 	right.clear();
 	int j = 0, ps = prime.size();
-	integer p=0,r;
+	integer p = 0, r;
 	for (; j < ps && (tmp.num.size() > 1 || tmp.num[0] > 1); j++)
 	{
-		p.num[0]=prime[j];
+		p.num[0] = prime[j];
 		integer q = integer::div_native<1>(tmp, p, r);
 		int cnt = 0;
 		while (r.num.back() == 0)
@@ -3199,12 +3198,12 @@ bool indexcalculus::smooth(integer tmp,std::vector<int>&right)
 void indexcalculus::prepare()
 {
 	double lg = q.p.getlog();//lnp<42保证7s内
-	if(lg<20||lg>55){std::fputs("indexcalculus reject", stdout);exit(0);}
-	if(lg>40){
-		std::printf("\nif mingw64 -O2,ic estimated init time :%g s\n", 0.1216* exp(0.2427 *lg) / 1000.0);
+	if (lg < 20 || lg>55) { std::fputs("indexcalculus reject", stdout); exit(0); }
+	if (lg > 40) {
+		std::printf("\nif mingw64 -O2,ic estimated init time :%g s\n", 0.1216 * exp(0.2427 * lg) / 1000.0);
 	}//   Performance models (-O2,empirical):
-	int B=(15-lg*0.2)*pow(1.135,lg);
-	bound=lg*4-10;
+	int B = (15 - lg * 0.2) * pow(1.135, lg);
+	bound = lg * 4 - 10;
 	flag.assign((B + B % 2) / 2, 1);
 	for (int i = 1, a; 2 * (a = 2 * i * (i + 1)) <= B - 1; i++)
 	{
@@ -3217,79 +3216,79 @@ void indexcalculus::prepare()
 	flag.resize(prime.size());
 	for (int i = 0; i < prime.size(); i++) { flag[i] = inv_fsp((q.p % prime[i]).num[0], prime[i]); }
 	logp.resize(prime.size());
-	for (int i = 0; i < prime.size(); i++) { logp[i] = log(prime[i])*4; }
-	m = 1 <<(12+q.p.num.size());
+	for (int i = 0; i < prime.size(); i++) { logp[i] = log(prime[i]) * 4; }
+	m = 1 << (12 + q.p.num.size());
 }
 
 
-indexcalculus::indexcalculus(const integer& p0,int r0,const integer&cutoff)
+indexcalculus::indexcalculus(const integer& p0, int r0, const integer& cutoff)
 //传入质数p0,原根r,系统计算logr(pi)mod ((p0-1)/cutoff)
 //p-1的质因子不能太多,否则使用dlsolver
 {
-	q.p=p0,pp=(q.p-1)/cutoff;init(r0);
+	q.p = p0, pp = (q.p - 1) / cutoff; init(r0);
 }
 
-integer ax_by_pp(const integer&a,const integer&x,const integer&b,const integer&y,std::vector<ll>&ans,const integer&pp)
+integer ax_by_pp(const integer& a, const integer& x, const integer& b, const integer& y, std::vector<ll>& ans, const integer& pp)
 {
-	int la=a.num.size(),lx=x.num.size(),lb=b.num.size(),ly=y.num.size();
-	ans.assign(std::max(la+lx,lb+ly),0);
-	for(int i=0;i<la;i++)
+	int la = a.num.size(), lx = x.num.size(), lb = b.num.size(), ly = y.num.size();
+	ans.assign(std::max(la + lx, lb + ly), 0);
+	for (int i = 0; i < la; i++)
 	{
-		for(int j=0;j<lx;j++)
+		for (int j = 0; j < lx; j++)
 		{
-			ans[i+j]+=(ll)a.num[i]*x.num[j];
+			ans[i + j] += (ll)a.num[i] * x.num[j];
 		}
 	}
-	integer c;c.sign=a.sign*x.sign;
-	bool absadd=c.sign==b.sign*y.sign;
-	if(absadd)
+	integer c; c.sign = a.sign * x.sign;
+	bool absadd = c.sign == b.sign * y.sign;
+	if (absadd)
 	{
-		for(int i=0;i<lb;i++)
+		for (int i = 0; i < lb; i++)
 		{
-			for(int j=0;j<ly;j++)
+			for (int j = 0; j < ly; j++)
 			{
-				ans[i+j]+=(ll)b.num[i]*y.num[j];
+				ans[i + j] += (ll)b.num[i] * y.num[j];
 			}
 		}
 	}
 	else
 	{
-		for(int i=0;i<lb;i++)
+		for (int i = 0; i < lb; i++)
 		{
-			for(int j=0;j<ly;j++)
+			for (int j = 0; j < ly; j++)
 			{
-				ans[i+j]-=(ll)b.num[i]*y.num[j];
+				ans[i + j] -= (ll)b.num[i] * y.num[j];
 			}
 		}
 	}
-	c.num.reserve(ans.size()+absadd);
-	ll carry=0;
-	for(int i=0;i<ans.size();i++)
+	c.num.reserve(ans.size() + absadd);
+	ll carry = 0;
+	for (int i = 0; i < ans.size(); i++)
 	{
-		carry+=ans[i];
-		c.num.push_back(carry&Bmask);
-		carry>>=Blen;
+		carry += ans[i];
+		c.num.push_back(carry & Bmask);
+		carry >>= Blen;
 	}
-	while(carry>0)
+	while (carry > 0)
 	{
-		c.num.push_back(carry&Bmask);
-		carry>>=Blen;
+		c.num.push_back(carry & Bmask);
+		carry >>= Blen;
 	}
-	if(carry<0){c.num.back()-=Base;}
-	while(c.num.size()>1&&c.num.back()==0){c.num.pop_back();}
-	if(c.num.back()<0)
+	if (carry < 0) { c.num.back() -= Base; }
+	while (c.num.size() > 1 && c.num.back() == 0) { c.num.pop_back(); }
+	if (c.num.back() < 0)
 	{
-		int k=1;
-		for(int i=0;i<c.num.size();i++)
+		int k = 1;
+		for (int i = 0; i < c.num.size(); i++)
 		{
-			k+=Bmask-c.num[i];
-			c.num[i]=k&Bmask;
-			k>>=Blen;
+			k += Bmask - c.num[i];
+			c.num[i] = k & Bmask;
+			k >>= Blen;
 		}
-		while(c.num.size()>1&&c.num.back()==0){c.num.pop_back();}
-		c.sign*=-1;
+		while (c.num.size() > 1 && c.num.back() == 0) { c.num.pop_back(); }
+		c.sign *= -1;
 	}
-	integer::div_native<0>(c,pp,c);
+	integer::div_native<0>(c, pp, c);
 	return  c;
 }
 
@@ -3301,31 +3300,31 @@ void indexcalculus::init(int r0)
 	{
 	public:
 		std::vector<integer>h;
-		void clear(){for (auto& e : h) { e.num.resize(1),e.num[0]=0;}}
-		equa(int ps, const integer& p){h.assign(ps + 1, p);clear();}
+		void clear() { for (auto& e : h) { e.num.resize(1), e.num[0] = 0; } }
+		equa(int ps, const integer& p) { h.assign(ps + 1, p); clear(); }
 	};
 	std::vector<equa>matrix;
 	matrix.assign(ps, equa(ps, pp));
 	std::vector<bool>need(ps, 1); int index = 0;
 	std::vector<bool>needb(ps, 1); int indexb = 0, indexbb = 1, indexbbb = ps - 1;
-	std::vector<int>left,right;
-	int maxtry = 24*q.p.num.size()+20,ok=ps+40;
-	equa a(ps, pp);std::vector<ll>ans;
-	bool needr=1;
-	auto insert_lambda = [&a,&needr,&matrix, &ps, &need, &index, &needb, &indexb, &indexbb, &indexbbb, &maxtry, &left,&right,&ok,&ans](const  integer& pp)->void {
-		if(--ok<0){std::fputs("p-1 too many factors,use dlsolver", stdout);exit(0);}
+	std::vector<int>left, right;
+	int maxtry = 24 * q.p.num.size() + 20, ok = ps + 40;
+	equa a(ps, pp); std::vector<ll>ans;
+	bool needr = 1;
+	auto insert_lambda = [&a, &needr, &matrix, &ps, &need, &index, &needb, &indexb, &indexbb, &indexbbb, &maxtry, &left, &right, &ok, &ans](const  integer& pp)->void {
+		if (--ok < 0) { std::fputs("p-1 too many factors,use dlsolver", stdout); exit(0); }
 		for (int i = 0; i < right.size(); i += 2)
 		{
-			a.h[right[i]]=right[i + 1];
+			a.h[right[i]] = right[i + 1];
 		}
 		for (int i = 0; i < left.size(); i++)
 		{
 			a.h[left[i]].addsmall(-1);
 		}
-		a.h[ps] = needr;needr=0;
+		a.h[ps] = needr; needr = 0;
 		int first = 0;
 		while (a.h[first].num.back() == 0 && first < ps) { first++; }
-		while (index==ps?first <= indexbbb:(first < ps && !need[first]))
+		while (index == ps ? first <= indexbbb : (first < ps && !need[first]))
 		{
 			equa& b = matrix[first];
 			if (needb[first])
@@ -3340,20 +3339,20 @@ void indexcalculus::init(int r0)
 						//integer tmp= (a.h[i] * x + b.h[i] * y);
 						//integer::div_native<0>(tmp,pp,tmp);
 						//b.h[i] =tmp;
-						b.h[i]=ax_by_pp(a.h[i],x,b.h[i],y,ans,pp);
+						b.h[i] = ax_by_pp(a.h[i], x, b.h[i], y, ans, pp);
 					}
 				}
 				//if(!needb[first]){std::cout<<first<<" good\n";}
 			}
-			a.h[first].sign*=-1;
+			a.h[first].sign *= -1;
 			for (int i = first + 1; i < ps + 1; i++)
 			{
 				//integer tmp=(a.h[i] * b.h[first] - b.h[i] * a.h[first]);
 				//integer::div_native<0>(tmp,pp,tmp);
 				//a.h[i] = tmp;
-				a.h[i]=ax_by_pp(a.h[i],b.h[first],b.h[i],a.h[first],ans,pp);
+				a.h[i] = ax_by_pp(a.h[i], b.h[first], b.h[i], a.h[first], ans, pp);
 			}
-			a.h[first].sign*=-1;
+			a.h[first].sign *= -1;
 			first++;
 			while (a.h[first].num.back() == 0 && first < ps) { first++; }
 		}
@@ -3370,9 +3369,9 @@ void indexcalculus::init(int r0)
 		for (indexbb = indexb + 1; indexbb < index && !needb[indexbb]; indexbb++);
 		for (; indexbbb > indexb + 1 && !needb[indexbbb]; indexbbb--);
 		a.clear();
-	};
-	if(smooth(r0,right)){insert_lambda(pp);needr=0;}
-	std::vector<uc>pos(m,0); int start = 0;
+		};
+	if (smooth(r0, right)) { insert_lambda(pp); needr = 0; }
+	std::vector<uc>pos(m, 0); int start = 0;
 	while (indexb < ps)
 	{
 		//std::cout<<indexb<<" "<<" "<<index<<" "<<ps<<"\n";
@@ -3380,7 +3379,7 @@ void indexcalculus::init(int r0)
 		ll h = prime[indexb]; left.push_back(indexb);
 		if (index < ps) { h = h * prime[index]; left.push_back(index); }
 		else if (indexbb < index) { h = h * prime[indexbb]; left.push_back(indexbb); }
-		integer u = needr?h*r0:h; start = (start + 1) % ps;
+		integer u = needr ? h * r0 : h; start = (start + 1) % ps;
 		for (int j = 0, i = start; j < 3; j++)
 		{
 			u = u * prime[i];
@@ -3394,17 +3393,17 @@ void indexcalculus::init(int r0)
 		}
 		for (int i = 1; i < m; i++)
 		{
-			if (pos[i] > bound&&smooth(u + q.p * i,right)) 
-			{ 
+			if (pos[i] > bound && smooth(u + q.p * i, right))
+			{
 				insert_lambda(pp);
-				if(indexb==ps){break;}
+				if (indexb == ps) { break; }
 			}
 			pos[i] = 0;
 		}
 	}
 	q.init();
-	integer cutoff=(q.p-1)/pp;pr=r0;
-	integer r=q.pow_binary(q.in(r0),cutoff);
+	integer cutoff = (q.p - 1) / pp; pr = r0;
+	integer r = q.pow_binary(q.in(r0), cutoff);
 	dlogp.assign(ps, pp);
 	for (int i = ps - 1; i > -1; i--)
 	{
@@ -3413,11 +3412,11 @@ void indexcalculus::init(int r0)
 		{
 			tmp = tmp - dlogp[j] * matrix[i].h[j];
 		}
-		integer end = q.pow_binary(q.in(prime[i]),cutoff),s,t,g =euclid(pp, matrix[i].h[i],s,t), ppp = pp / g;
-		tmp = ((tmp / g) *t).mod_positive(ppp);
+		integer end = q.pow_binary(q.in(prime[i]), cutoff), s, t, g = euclid(pp, matrix[i].h[i], s, t), ppp = pp / g;
+		tmp = ((tmp / g) * t).mod_positive(ppp);
 		s = q.pow_binary(r, tmp), t = q.out(q.pow_binary(r, ppp - tmp) * s);
 		int cnt = 0;
-		while (cnt<g.num[0]-1&&s.num != end.num)
+		while (cnt < g.num[0] - 1 && s.num != end.num)
 		{
 			s = q.out(s * t); cnt++;
 		}
@@ -3429,8 +3428,8 @@ void indexcalculus::init(int r0)
 integer indexcalculus::dlogr(const integer& x)//不要传0
 {
 	std::vector<int>right;
-	integer x0=x.mod_positive(q.p);
-	if(smooth(x0,right))
+	integer x0 = x.mod_positive(q.p);
+	if (smooth(x0, right))
 	{
 		integer tmp = 0;
 		for (int j = 0; j < right.size(); j += 2)
@@ -3439,11 +3438,11 @@ integer indexcalculus::dlogr(const integer& x)//不要传0
 		}
 		return  tmp.mod_positive(pp);
 	}
-	int cnt=1;
+	int cnt = 1;
 	std::vector<uc>pos(m, 0);
-	while(1)
+	while (1)
 	{
-		x0=(x0*pr)%q.p;
+		x0 = (x0 * pr) % q.p;
 		for (int i = 0; i < prime.size(); i++)
 		{
 			int pi = prime[i];
@@ -3451,9 +3450,9 @@ integer indexcalculus::dlogr(const integer& x)//不要传0
 		}
 		for (int i = 1; i < m; i++)
 		{
-			if (pos[i] > bound && smooth(x0 + q.p * i,right))
+			if (pos[i] > bound && smooth(x0 + q.p * i, right))
 			{
-				integer tmp = cnt;tmp.sign=-1;
+				integer tmp = cnt; tmp.sign = -1;
 				for (int j = 0; j < right.size(); j += 2)
 				{
 					tmp = tmp + dlogp[right[j]] * right[j + 1];
@@ -3467,59 +3466,59 @@ integer indexcalculus::dlogr(const integer& x)//不要传0
 
 ll dlsolver::bsgs(const integer& a, const integer& b, int m)
 {
-    if (b.num == ic.q.f.num) return 0;
-    if (a.num == b.num) return 1;
+	if (b.num == ic.q.f.num) return 0;
+	if (a.num == b.num) return 1;
 
-    integer c = ic.q.pow_binary(a, m);
+	integer c = ic.q.pow_binary(a, m);
 
-    // key = num[0]，value = 所有该 num[0] 下的 j
-    std::unordered_map<int, std::vector<int>> T;
-    T.reserve(m);
+	// key = num[0]，value = 所有该 num[0] 下的 j
+	std::unordered_map<int, std::vector<int>> T;
+	T.reserve(m);
 
-    integer now = c;
-    for (int j = 0; j < m; ++j) {
-        T[now.num[0]].push_back(j);      // 同 key 追加，不覆盖
-        now = ic.q.out(now * c);
-    }
+	integer now = c;
+	for (int j = 0; j < m; ++j) {
+		T[now.num[0]].push_back(j);      // 同 key 追加，不覆盖
+		now = ic.q.out(now * c);
+	}
 
-    // giant step
-    integer now2 = b;
-    for (int i = 0; i < m; ++i) {
-        auto it = T.find(now2.num[0]);
-        if (it != T.end()) {
-            for (int j : it->second) {              // 遍历桶内所有 j
-                if (ic.q.pow_binary(c, j + 1).num == now2.num) {   // 完整值验证
-                    return (ll)(j + 1) * m - i;                 // 按你原返回式
-                }
-            }
-        }
-        now2 = ic.q.out(now2 * a);              // 你原代码是 *a
-    }
-    std::fputs("bsgs", stdout); exit(0);
+	// giant step
+	integer now2 = b;
+	for (int i = 0; i < m; ++i) {
+		auto it = T.find(now2.num[0]);
+		if (it != T.end()) {
+			for (int j : it->second) {              // 遍历桶内所有 j
+				if (ic.q.pow_binary(c, j + 1).num == now2.num) {   // 完整值验证
+					return (ll)(j + 1) * m - i;                 // 按你原返回式
+				}
+			}
+		}
+		now2 = ic.q.out(now2 * a);              // 你原代码是 *a
+	}
+	std::fputs("bsgs", stdout); exit(0);
 }
 
-integer dlsolver::hellman(const integer&a,const integer&b)
+integer dlsolver::hellman(const integer& a, const integer& b)
 {
 	std::vector<ll>s;
-	integer a0=ic.q.pow_binary(ic.q.in(a),ic.pp),b0=ic.q.pow_binary(ic.q.in(b),ic.pp),o=ord(a0,&s);
-	integer u=0,v=1;
-	for(int i=0;i<s.size();i+=2)
-	{   
-		int ei=s[i+1];
-		integer  pi=s[i],w=power(pi,ei),unit=ic.q.pow_binary(a0,o/pi);
-		integer h=0,basep=1;
-		int m=sqrt(s[i])+1;
-		for(int j=0;j<ei;j++)
+	integer a0 = ic.q.pow_binary(ic.q.in(a), ic.pp), b0 = ic.q.pow_binary(ic.q.in(b), ic.pp), o = ord(a0, &s);
+	integer u = 0, v = 1;
+	for (int i = 0; i < s.size(); i += 2)
+	{
+		int ei = s[i + 1];
+		integer  pi = s[i], w = power(pi, ei), unit = ic.q.pow_binary(a0, o / pi);
+		integer h = 0, basep = 1;
+		int m = sqrt(s[i]) + 1;
+		for (int j = 0; j < ei; j++)
 		{
-			integer f=ic.q.pow_binary(a0,h);
-			f=ic.q.pow_binary(f,ic.q.p-2);
-			f=ic.q.out(f*b0);
-			ll ans=bsgs(unit,ic.q.pow_binary(f,o/power(pi,j+1)),m);
-			h=basep*ans+h;
-			basep=basep*pi;
+			integer f = ic.q.pow_binary(a0, h);
+			f = ic.q.pow_binary(f, ic.q.p - 2);
+			f = ic.q.out(f * b0);
+			ll ans = bsgs(unit, ic.q.pow_binary(f, o / power(pi, j + 1)), m);
+			h = basep * ans + h;
+			basep = basep * pi;
 		}
-		u=u+v*(inv(v,w)*(h-u)%w);
-		v=v*w;
+		u = u + v * (inv(v, w) * (h - u) % w);
+		v = v * w;
 	}
 	return u.mod_positive(o);
 }
@@ -3527,596 +3526,601 @@ integer dlsolver::hellman(const integer&a,const integer&b)
 dlsolver::dlsolver(integer p)
 {
 	integer small;
-	if(p.num.size()>2)
+	double plog = p.getlog();
+	if (plog > log((ll)1 << 56))
 	{
-		ll  h=1000000000000;
-		double t=0.1216* exp(0.2427 *p.getlog()) / 1000.0;
-		if(t<2.4){h/=10;}
-		if(t<1){h/=10;}
-		small=h;
+		ll  h = 1000000000000;
+		double t = 0.1216 * exp(0.2427 * plog) / 1000.0;
+		if (t < 2.4) { h /= 10; }
+		if (t < 1) { h /= 10; }
+		small = h;
 	}
-	else{small=1000000;}
-	ic.q.p=p;p.addsmall(-1);
-	euler(p,&k);
-	for(auto&e:k)
+	else { small = 1000000; }
+	ic.q.p = p; p.addsmall(-1);
+	std::vector<integer>k;
+	euler(p, &k);
+	for (auto& e : k)
 	{
-		if(small.absbigger(e,0))
+		if (small.absbigger(e, 0))
 		{
-			int cnt=0;
-			integer r,q=integer::div_native<1>(p,e,r);
+			int cnt = 0;
+			integer r, q = integer::div_native<1>(p, e, r);
 			do
 			{
-				std::swap(p,q);
-				q=integer::div_native<1>(p,e,r);cnt++;
-			}while(r.num.back()==0);
-			l.push_back(e.toll());l.push_back(cnt);
+				std::swap(p, q);
+				q = integer::div_native<1>(p, e, r); cnt++;
+			} while (r.num.back() == 0);
+			l.push_back(e.toll()); l.push_back(cnt);
 		}
 	}
-	ic.pp=p;
-	if(p.num.size()>1||p.num[0]>1)
+	ic.pp = p;
+	if (p.num.size() > 1 || p.num[0] > 1)
 	{
-		ic.init(primeroot(ic.q.p,&k));
+		ic.init(primeroot(ic.q.p, &k));
 	}
-	else{ic.q.init();}
+	else { ic.q.init(); }
 }
 
-integer dlsolver::ord(const integer&a,std::vector<ll>*s)
+integer dlsolver::ord(const integer& a, std::vector<ll>* s)
 {
-	integer a0=s?a:ic.q.in(a),o=s?(ic.q.p-1)/ic.pp:ic.q.p-1;
-	for(int i=0;i<l.size();i+=2)
+	integer a0 = s ? a : ic.q.in(a), o = s ? (ic.q.p - 1) / ic.pp : ic.q.p - 1;
+	for (int i = 0; i < l.size(); i += 2)
 	{
-		int cnt=0;
-		integer e=l[i],r,next=integer::div_native<1>(o,e,r);
+		int cnt = 0;
+		integer e = l[i], r, next = integer::div_native<1>(o, e, r);
 		do
 		{
-			if(ic.q.pow_binary(a0,next).num!=ic.q.f.num){break;}
-			std::swap(o,next);
-			next=integer::divide(o,e,r);cnt++;
-		} while (r.num.back()==0);
-		if(s&&cnt!=l[i+1]){s->push_back(l[i]),s->push_back(l[i+1]-cnt);}
+			if (ic.q.pow_binary(a0, next).num != ic.q.f.num) { break; }
+			std::swap(o, next);
+			next = integer::divide(o, e, r); cnt++;
+		} while (r.num.back() == 0);
+		if (s && cnt != l[i + 1]) { s->push_back(l[i]), s->push_back(l[i + 1] - cnt); }
 	}
 	return o;
 }
 
-integer dlsolver::dlogp(const integer&a,const integer&b)
+integer dlsolver::dlogp(const integer& a, const integer& b)
 {
-	if(ic.q.pow_binary(ic.q.in(b),ord(a)).num!=ic.q.f.num){return -1;}
-	if(ic.prime.empty()){return hellman(a,b);}
-	integer ans=ic.dlogr(b)*inv(ic.dlogr(a),ic.pp)%ic.pp;
-	if(!l.empty())
+	if (ic.q.pow_binary(ic.q.in(b), ord(a)).num != ic.q.f.num) { return -1; }
+	if (ic.prime.empty()) { return hellman(a, b); }
+	integer A = ic.dlogr(a), B = ic.dlogr(b), g = gcd(A, ic.pp);
+	integer r, q = integer::div_native<1>(B, g, r);
+	if (r.num.back()) { return -1; }
+	integer ans = q * inv(A / g, ic.pp / g) % ic.pp;
+	if (!l.empty())
 	{
-		integer cutoff=(ic.q.p-1)/ic.pp;
-		return ans+(inv(ic.pp,cutoff)*(hellman(a,b)-ans)).mod_positive(cutoff)*ic.pp;
+		integer cutoff = (ic.q.p - 1) / ic.pp;
+		return ans + (inv(ic.pp, cutoff) * (hellman(a, b) - ans)).mod_positive(cutoff) * ic.pp;
 	}
 	return ans;
 }
 #endif
 #if fudian>0
 integer floatb::floatbtmp;
-int floatb::fblen=500;
+int floatb::fblen = 500;
 // ---- floatb::expr::getinfo ----
 void floatb::expr::getinfo(int& guard)
 {
-    if (op == POW || op == ROOT) { guard += 3; return; }
-    if (op == LEAF) { return; }
+	if (op == POW || op == ROOT) { guard += 3; return; }
+	if (op == LEAF) { return; }
 
-    guard += 2;
-    l->getinfo(guard);
-    r->getinfo(guard);
+	guard += 2;
+	l->getinfo(guard);
+	r->getinfo(guard);
 
-    infomation left = l->info, right = r->info;
-    int& lowexp = info.lowexp, &length = info.length;
+	infomation left = l->info, right = r->info;
+	int& lowexp = info.lowexp, & length = info.length;
 
-    if (op == ADD || op == SUB)
-    {
-        lowexp = std::max(left.lowexp, right.lowexp);
-        length = std::max(left.lowexp + left.length, right.lowexp + right.length) - lowexp;
-    }
-    else if (op == MUL)
-    {
-        length = std::min(left.length, right.length);
-        lowexp = left.lowexp + left.length + right.lowexp + right.length - length;
-    }
-    else // DIV
-    {
-        length = std::min(left.length, right.length);
-        lowexp = left.lowexp + left.length - right.lowexp - right.length - length;
-    }
+	if (op == ADD || op == SUB)
+	{
+		lowexp = std::max(left.lowexp, right.lowexp);
+		length = std::max(left.lowexp + left.length, right.lowexp + right.length) - lowexp;
+	}
+	else if (op == MUL)
+	{
+		length = std::min(left.length, right.length);
+		lowexp = left.lowexp + left.length + right.lowexp + right.length - length;
+	}
+	else // DIV
+	{
+		length = std::min(left.length, right.length);
+		lowexp = left.lowexp + left.length - right.lowexp - right.length - length;
+	}
 }
 
 // ---- floatb::expr::setinfo ----
 void floatb::expr::setinfo()
 {
-    if (op == LEAF || op == POW || op == ROOT) { return; }
+	if (op == LEAF || op == POW || op == ROOT) { return; }
 
-    if (op == ADD || op == SUB)
-    {
-        if (l->info.lowexp < info.lowexp)
-        {
-            l->info.length += l->info.lowexp - info.lowexp;
-            l->info.lowexp = info.lowexp;
-        }
-        if (r->info.lowexp < info.lowexp)
-        {
-            r->info.length += r->info.lowexp - info.lowexp;
-            r->info.lowexp = info.lowexp;
-        }
-    }
-    else // MUL, DIV
-    {
-        if (l->info.length > info.length)
-        {
-            l->info.lowexp += l->info.length - info.length;
-            l->info.length = info.length;
-        }
-        if (r->info.length > info.length)
-        {
-            r->info.lowexp += r->info.length - info.length;
-            r->info.length = info.length;
-        }
-    }
-    l->setinfo();
-    r->setinfo();
+	if (op == ADD || op == SUB)
+	{
+		if (l->info.lowexp < info.lowexp)
+		{
+			l->info.length += l->info.lowexp - info.lowexp;
+			l->info.lowexp = info.lowexp;
+		}
+		if (r->info.lowexp < info.lowexp)
+		{
+			r->info.length += r->info.lowexp - info.lowexp;
+			r->info.lowexp = info.lowexp;
+		}
+	}
+	else // MUL, DIV
+	{
+		if (l->info.length > info.length)
+		{
+			l->info.lowexp += l->info.length - info.length;
+			l->info.length = info.length;
+		}
+		if (r->info.length > info.length)
+		{
+			r->info.lowexp += r->info.length - info.length;
+			r->info.length = info.length;
+		}
+	}
+	l->setinfo();
+	r->setinfo();
 }
 
 // ---- floatb::expr::cal ----
 floatb floatb::expr::cal(int guard) const
 {
-    int lowexp = info.lowexp - guard, length = info.length + guard;
+	int lowexp = info.lowexp - guard, length = info.length + guard;
 
-    if (op == LEAF) { return *leaf; }
-    if (op == POW)  { return leaf->calpower(extra, length); }
-    if (op == ROOT) { return leaf->calroot(extra, length); }
-    if (op == ADD)  { return addorsub(l->cal(guard), r->cal(guard), 1, lowexp); }
-    if (op == SUB)  { return addorsub(l->cal(guard), r->cal(guard), 0, lowexp); }
-    if (op == MUL)  { return l->cal(guard).multiply(r->cal(guard), length); }
-    return l->cal(guard).divide(r->cal(guard), length);
+	if (op == LEAF) { return *leaf; }
+	if (op == POW) { return leaf->calpower(extra, length); }
+	if (op == ROOT) { return leaf->calroot(extra, length); }
+	if (op == ADD) { return addorsub(l->cal(guard), r->cal(guard), 1, lowexp); }
+	if (op == SUB) { return addorsub(l->cal(guard), r->cal(guard), 0, lowexp); }
+	if (op == MUL) { return l->cal(guard).multiply(r->cal(guard), length); }
+	return l->cal(guard).divide(r->cal(guard), length);
 }
 
 // ---- floatb::expr::destroy ----
 void floatb::expr::destroy()
 {
-    if (l) { l->destroy(); delete l; }
-    if (r) { r->destroy(); delete r; }
+	if (l) { l->destroy(); delete l; }
+	if (r) { r->destroy(); delete r; }
 }
 
 // ---- 四个 operator（顺带移出，因为它们要 new expr） ----
 floatb::expr floatb::expr::operator+(const expr& b) const
 {
-    expr now; now.op = ADD;
-    now.l = new expr(*this), now.r = new expr(b);
-    return now;
+	expr now; now.op = ADD;
+	now.l = new expr(*this), now.r = new expr(b);
+	return now;
 }
 floatb::expr floatb::expr::operator-(const expr& b) const
 {
-    expr now; now.op = SUB;
-    now.l = new expr(*this), now.r = new expr(b);
-    return now;
+	expr now; now.op = SUB;
+	now.l = new expr(*this), now.r = new expr(b);
+	return now;
 }
 floatb::expr floatb::expr::operator*(const expr& b) const
 {
-    expr now; now.op = MUL;
-    now.l = new expr(*this), now.r = new expr(b);
-    return now;
+	expr now; now.op = MUL;
+	now.l = new expr(*this), now.r = new expr(b);
+	return now;
 }
 floatb::expr floatb::expr::operator/(const expr& b) const
 {
-    expr now; now.op = DIV;
-    now.l = new expr(*this), now.r = new expr(b);
-    return now;
+	expr now; now.op = DIV;
+	now.l = new expr(*this), now.r = new expr(b);
+	return now;
 }
 
 // ---- operator floatb ----
 floatb::expr::operator floatb()
 {
-    int guard = 2;
-    getinfo(guard);
-    setinfo();
-    floatb ans = cal(guard);
-    destroy();
-    return ans;
+	int guard = 2;
+	getinfo(guard);
+	setinfo();
+	floatb ans = cal(guard);
+	destroy();
+	return ans;
 }
 
 
 void floatb::foldzero()
 {
-	int ns=NUM.num.size();
-	if(!NUM.num.back()){LOW=ns-1,ZERO=0;return;}
-    while (LOW + 1 < ns&& NUM.num[LOW] == 0) { LOW++, ZERO++; }
+	int ns = NUM.num.size();
+	if (!NUM.num.back()) { LOW = ns - 1, ZERO = 0; return; }
+	while (LOW + 1 < ns && NUM.num[LOW] == 0) { LOW++, ZERO++; }
 }
 
 void floatb::clear(int lowexp)
 {
-	int gap=lowexp-EXP;
-	if(gap<1){}
-	if(gap>=validlength()){NUM=integer(0);LOW=ZERO=0;}
-	else if(gap>ZERO)
+	int gap = lowexp - EXP;
+	if (gap < 1) {}
+	if (gap >= validlength()) { NUM = integer(0); LOW = ZERO = 0; }
+	else if (gap > ZERO)
 	{
-		gap-=ZERO;ZERO=0;
-		NUM.div2pow(Blen*(gap+LOW));
-		LOW=0;
+		gap -= ZERO; ZERO = 0;
+		NUM.div2pow(Blen * (gap + LOW));
+		LOW = 0;
 	}
-	else{ZERO-=gap;}
-	EXP=lowexp;
+	else { ZERO -= gap; }
+	EXP = lowexp;
 	foldzero();
 }
 
 double floatb::getlog() const
 {
-    int l = (int)NUM.num.size() - LOW;
-    if (l == 1) { return log(NUM.num.back()) + (ZERO + EXP) * logBase; }
-    return log(((ll)NUM.num.back() << Blen) + NUM.num[NUM.num.size() - 2])
-           + (l - 2 + ZERO + EXP) * logBase;
+	int l = (int)NUM.num.size() - LOW;
+	if (l == 1) { return log(NUM.num.back()) + (ZERO + EXP) * logBase; }
+	return log(((ll)NUM.num.back() << Blen) + NUM.num[NUM.num.size() - 2])
+		+ (l - 2 + ZERO + EXP) * logBase;
 }
 
 int floatb::validlength() const
 {
-    return (int)NUM.num.size() - LOW + ZERO;
+	return (int)NUM.num.size() - LOW + ZERO;
 }
 
 void floatb::setvalidlength(int l)
 {
-    int gap = validlength() - l;
-    EXP += gap;
-    if (ZERO > gap) { ZERO -= gap; }
-    else { gap -= ZERO, ZERO = 0; LOW += gap;}
-    if (LOW >= NUM.num.size()) { std::fputs("setvalidlength", stdout); exit(0); }//l>0就到不了这里
+	int gap = validlength() - l;
+	EXP += gap;
+	if (ZERO > gap) { ZERO -= gap; }
+	else { gap -= ZERO, ZERO = 0; LOW += gap; }
+	if (LOW >= NUM.num.size()) { std::fputs("setvalidlength", stdout); exit(0); }//l>0就到不了这里
 	foldzero();
 }
 
 floatb& floatb::operator=(const floatb& other)
 {
-    if (this == &other) return *this;
-    NUM  = integer(other.getview());
-    LOW  = 0;
-    ZERO = other.ZERO;
-    EXP  = other.EXP;
-    return *this;
+	if (this == &other) return *this;
+	NUM = integer(other.getview());
+	LOW = 0;
+	ZERO = other.ZERO;
+	EXP = other.EXP;
+	return *this;
 }
 
 floatb::expr floatb::operator+(const expr& b) const
 {
-    return (floatb::expr)*this + b;
+	return (floatb::expr)*this + b;
 }
 floatb::expr floatb::operator-(const expr& b) const
 {
-    return (floatb::expr)*this - b;
+	return (floatb::expr)*this - b;
 }
 floatb::expr floatb::operator*(const expr& b) const
 {
-    return (floatb::expr)*this * b;
+	return (floatb::expr)*this * b;
 }
 floatb::expr floatb::operator/(const expr& b) const
 {
-    return (floatb::expr)*this / b;
+	return (floatb::expr)*this / b;
 }
 
 integer::view floatb::getview() const
 {
-    return integer::view(NUM.num.data(), LOW, NUM.num.size() - 1, NUM.sign);
+	return integer::view(NUM.num.data(), LOW, NUM.num.size() - 1, NUM.sign);
 }
 
-integer::view floatb::leftshiftview(int&zero,int leftshift) const
+integer::view floatb::leftshiftview(int& zero, int leftshift) const
 {
-	integer::view a=getview();
-	if(leftshift>ZERO){leftshift-=ZERO;zero=0;return integer::view(a,leftshift);}
-	else{zero=ZERO-leftshift;leftshift=0;return a;}
+	integer::view a = getview();
+	if (leftshift > ZERO) { leftshift -= ZERO; zero = 0; return integer::view(a, leftshift); }
+	else { zero = ZERO - leftshift; leftshift = 0; return a; }
 }
 
-integer::view floatb::clearview(int&zero,int&exp,int l) const//丢弃指数小于l后的视图
+integer::view floatb::clearview(int& zero, int& exp, int l) const//丢弃指数小于l后的视图
 {
-	integer::view a=getview();
-	int aexp=EXP,azero=ZERO;
-	if(aexp>=l){zero=azero,exp=aexp;return a;}
-	exp=l;
-	if(aexp+azero>=l){zero=azero-l+aexp;return a;}
-	if(aexp+azero+a.len>l){zero=0;return integer::view(a,l-aexp-azero);}
-	zero=-1;return a;
+	integer::view a = getview();
+	int aexp = EXP, azero = ZERO;
+	if (aexp >= l) { zero = azero, exp = aexp; return a; }
+	exp = l;
+	if (aexp + azero >= l) { zero = azero - l + aexp; return a; }
+	if (aexp + azero + a.len > l) { zero = 0; return integer::view(a, l - aexp - azero); }
+	zero = -1; return a;
 }
 
 floatb floatb::from(int validlen)const
 {
 	floatb b;
-	int l=validlength();
-	if(validlen>l)
+	int l = validlength();
+	if (validlen > l)
 	{
-		b=*this;
+		b = *this;
 		b.setvalidlength(validlen);
 		return b;
 	}
-	int gap=l-validlen;
-	b.NUM=leftshiftview(b.ZERO,gap);
-	b.EXP=EXP+gap;
+	int gap = l - validlen;
+	b.NUM = leftshiftview(b.ZERO, gap);
+	b.EXP = EXP + gap;
 	b.foldzero();
 	return b;
 }
 
-floatb floatb::addorsub(const floatb& a, const floatb& b, bool add,int l)//进一步舍弃结果exp<l的部分
+floatb floatb::addorsub(const floatb& a, const floatb& b, bool add, int l)//进一步舍弃结果exp<l的部分
 {
-	if(l<a.EXP){l=a.EXP;}
-	if(l<b.EXP){l=b.EXP;}
-	int azero,bzero,aexp,bexp;
-    integer::view aview = a.clearview(azero,aexp,l), bview = b.clearview(bzero,bexp,l);
+	if (l < a.EXP) { l = a.EXP; }
+	if (l < b.EXP) { l = b.EXP; }
+	int azero, bzero, aexp, bexp;
+	integer::view aview = a.clearview(azero, aexp, l), bview = b.clearview(bzero, bexp, l);
 	floatb ans;
-	bool asmall=azero==-1,bsmall=bzero==-1;
-	if(asmall)
+	bool asmall = azero == -1, bsmall = bzero == -1;
+	if (asmall)
 	{
-		if(bsmall){ans.EXP=l,ans.NUM=0;return ans;}
-		ans.EXP=bexp;ans.ZERO=bzero;
-		ans.NUM=bview;
-		ans.NUM.sign*=add?1:-1;
+		if (bsmall) { ans.EXP = l, ans.NUM = 0; return ans; }
+		ans.EXP = bexp; ans.ZERO = bzero;
+		ans.NUM = bview;
+		ans.NUM.sign *= add ? 1 : -1;
 		return ans;
 	}
-	if(bsmall){ans.NUM=aview;ans.EXP=aexp;ans.ZERO=azero;return ans;}
-	int change=1;
-	if(aexp<bexp){std::swap(aview,bview);std::swap(aexp,bexp);std::swap(azero,bzero);if(!add){change*=-1;}}
-	const bool absadd=(aview.sign==bview.sign)==add;
-	int gap=aexp-bexp;
-	if(gap>=bview.len+bzero){ans.ZERO=azero;ans.EXP=aexp;ans.NUM=aview;ans.NUM.sign*=change;return ans;}
-	if(bzero>gap){bzero-=gap;}
-	else{gap-=bzero;bzero=0;bview=integer::view(bview,gap);}
-	if(azero+aview.len<bzero+bview.len){std::swap(aview,bview);std::swap(azero,bzero);if(!add){change*=-1;}}
-	ans.ZERO=std::min(azero,bzero);
-	ans.EXP=aexp;
-	ans.NUM.num.reserve(azero-ans.ZERO+aview.len+absadd);
-	ans.NUM.num.assign(azero-ans.ZERO,0);
-	for(int i=0;i<aview.len;i++){ans.NUM.num.push_back(aview.ptr[i]);}
-	ans.NUM.sign=aview.sign*change;
-    if(absadd)
+	if (bsmall) { ans.NUM = aview; ans.EXP = aexp; ans.ZERO = azero; return ans; }
+	int change = 1;
+	if (aexp < bexp) { std::swap(aview, bview); std::swap(aexp, bexp); std::swap(azero, bzero); if (!add) { change *= -1; } }
+	const bool absadd = (aview.sign == bview.sign) == add;
+	int gap = aexp - bexp;
+	if (gap >= bview.len + bzero) { ans.ZERO = azero; ans.EXP = aexp; ans.NUM = aview; ans.NUM.sign *= change; return ans; }
+	if (bzero > gap) { bzero -= gap; }
+	else { gap -= bzero; bzero = 0; bview = integer::view(bview, gap); }
+	if (azero + aview.len < bzero + bview.len) { std::swap(aview, bview); std::swap(azero, bzero); if (!add) { change *= -1; } }
+	ans.ZERO = std::min(azero, bzero);
+	ans.EXP = aexp;
+	ans.NUM.num.reserve(azero - ans.ZERO + aview.len + absadd);
+	ans.NUM.num.assign(azero - ans.ZERO, 0);
+	for (int i = 0; i < aview.len; i++) { ans.NUM.num.push_back(aview.ptr[i]); }
+	ans.NUM.sign = aview.sign * change;
+	if (absadd)
 	{
 		ans.NUM.num.push_back(0);
-		ans.NUM.shiftadd(bview,bzero-ans.ZERO);
+		ans.NUM.shiftadd(bview, bzero - ans.ZERO);
 	}
-	else if(integer::abssub(ans.NUM.num.data(),ans.NUM.num.size(),bview.ptr,bview.len,bzero-ans.ZERO)<0){ans.NUM.sign*=-1;}
-	while(ans.NUM.num.size()>1&&ans.NUM.num.back()==0){ans.NUM.num.pop_back();}
+	else if (integer::abssub(ans.NUM.num.data(), ans.NUM.num.size(), bview.ptr, bview.len, bzero - ans.ZERO) < 0) { ans.NUM.sign *= -1; }
+	while (ans.NUM.num.size() > 1 && ans.NUM.num.back() == 0) { ans.NUM.num.pop_back(); }
 	ans.foldzero();
 	return ans;
 }
 
-void floatb::quotient(const integer::view& a, const integer::view& b,int l,int azero,int  bzero, integer& ans)
+void floatb::quotient(const integer::view& a, const integer::view& b, int l, int azero, int  bzero, integer& ans)
 {
-    int m = 1, t = b.ptr[b.len - 1];
-    while ((t << m) < Base) { m++; }
-    m -= 1;
-    int m_5 = m + 5;
-    ull bb = ((ull)b.ptr[b.len - 1] << m_5)
-           + (((ull)b.ptr[b.len - 2] << m) >> (Blen - 5));
-    floatbtmp.num.reserve(a.len +azero+1);
-	floatbtmp.num.assign(azero,0);
-	for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
-    floatbtmp.num.push_back(0);
-    int ln,w=l-b.len-bzero-1;
-	if(w>-2){std::fputs("quotient request out of range", stdout);exit(0);}
-    for (;(t =(ln = floatbtmp.num.size())+w) > 0&&ln>2; floatbtmp.num.pop_back())
-    {
-        int q = (((((ull)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
-                + (((ull)floatbtmp.num[ln - 3] << m) >> (Blen - 5))) / bb;
-        if (!q) { continue; }
-        int* start = floatbtmp.num.data();
-        ll k = 0;
-        int end = ln-1, gap = b.len - end,istart=std::max(0,-gap);
-        for (int i =istart; i < end; i++)
-        {
-            k += (ll)start[i] - (ll)b.ptr[i + gap] * q;
-            start[i] = k & Bmask;
-            k >>= Blen;
-        }
-        start[end] += k;
-        int top = end;
-        while (top > -1 && start[top] == 0) { top--; }
-        if (top > -1 && start[top] < 0)
-        {
-            int carry = 0;
-            for (int i = istart; i < end; i++)
-            {
-                carry += start[i] + b.ptr[i + gap];
-                start[i] = carry & Bmask;
-                carry >>= Blen;
-            }
-            q--;
-        }
-        ans.num[t] = q;
-    }//t不一定0,但是外部截断低位不需要
+	int m = 1, t = b.ptr[b.len - 1];
+	while ((t << m) < Base) { m++; }
+	m -= 1;
+	int m_5 = m + 5;
+	ull bb = ((ull)b.ptr[b.len - 1] << m_5)
+		+ (((ull)b.ptr[b.len - 2] << m) >> (Blen - 5));
+	floatbtmp.num.reserve(a.len + azero + 1);
+	floatbtmp.num.assign(azero, 0);
+	for (int i = 0; i < a.len; i++) { floatbtmp.num.push_back(a.ptr[i]); }
+	floatbtmp.num.push_back(0);
+	int ln, w = l - b.len - bzero - 1;
+	if (w > -2) { std::fputs("quotient request out of range", stdout); exit(0); }
+	for (; (t = (ln = floatbtmp.num.size()) + w) > 0 && ln > 2; floatbtmp.num.pop_back())
+	{
+		int q = (((((ull)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
+			+ (((ull)floatbtmp.num[ln - 3] << m) >> (Blen - 5))) / bb;
+		if (!q) { continue; }
+		int* start = floatbtmp.num.data();
+		ll k = 0;
+		int end = ln - 1, gap = b.len - end, istart = std::max(0, -gap);
+		for (int i = istart; i < end; i++)
+		{
+			k += (ll)start[i] - (ll)b.ptr[i + gap] * q;
+			start[i] = k & Bmask;
+			k >>= Blen;
+		}
+		start[end] += k;
+		int top = end;
+		while (top > -1 && start[top] == 0) { top--; }
+		if (top > -1 && start[top] < 0)
+		{
+			int carry = 0;
+			for (int i = istart; i < end; i++)
+			{
+				carry += start[i] + b.ptr[i + gap];
+				start[i] = carry & Bmask;
+				carry >>= Blen;
+			}
+			q--;
+		}
+		ans.num[t] = q;
+	}//t不一定0,但是外部截断低位不需要
 }
 
-integer floatb::div_native(const integer::view& a, const integer::view& b,int l,int azero,int  bzero)
+integer floatb::div_native(const integer::view& a, const integer::view& b, int l, int azero, int  bzero)
 {
 	integer ans;
-	ans.num.resize(l+1);
-    if (b.len == 1)
-    {
-        ull n = b.ptr[0], now = 0;
-		int i=a.len-1,gap=azero+l-bzero,end=-gap-1;
-        for (int end1=std::max(-1,end); i >end1; i--)
-        {
-            now = (now << Blen) + a.ptr[i];
-            ans.num[i+gap] = now / n;
-            now %= n;
-        }
-		for (;i >end&&now; i--)
-        {
-            now<<=Blen;
-            ans.num[i+gap] = now / n;
-            now %= n;
-        }
-    }
-	else{quotient(a, b,l,azero+1,bzero+1,ans);}//+1,关于末位t截断的偏移
-    ans.sign = a.sign * b.sign;
-    while (ans.num.size() > 1 && ans.num.back() == 0) { ans.num.pop_back(); }
+	ans.num.resize(l + 1);
+	if (b.len == 1)
+	{
+		ull n = b.ptr[0], now = 0;
+		int i = a.len - 1, gap = azero + l - bzero, end = -gap - 1;
+		for (int end1 = std::max(-1, end); i > end1; i--)
+		{
+			now = (now << Blen) + a.ptr[i];
+			ans.num[i + gap] = now / n;
+			now %= n;
+		}
+		for (; i > end && now; i--)
+		{
+			now <<= Blen;
+			ans.num[i + gap] = now / n;
+			now %= n;
+		}
+	}
+	else { quotient(a, b, l, azero + 1, bzero + 1, ans); }//+1,关于末位t截断的偏移
+	ans.sign = a.sign * b.sign;
+	while (ans.num.size() > 1 && ans.num.back() == 0) { ans.num.pop_back(); }
 	return ans;
 }
 
-integer floatb::divide_core(const integer::view& a, const integer::view& b,int l,int azero,int  bzero)
+integer floatb::divide_core(const integer::view& a, const integer::view& b, int l, int azero, int  bzero)
 {
-	if(a.len+azero!=b.len+bzero||l>b.len+bzero){std::fputs("divide_core", stdout);exit(0);}
-	if(a.ptr[a.len-1]==0){return 0;}
-	if(l>50&&b.len>50&&(b.len>bzero?(b.len>700-bzero*550.0/b.len):(b.len+bzero>300)))
+	if (a.len + azero != b.len + bzero || l > b.len + bzero) { std::fputs("divide_core", stdout); exit(0); }
+	if (a.ptr[a.len - 1] == 0) { return 0; }
+	if (l > 50 && b.len > 50 && (b.len > bzero ? (b.len > 700 - bzero * 550.0 / b.len) : (b.len + bzero > 300)))
 	{
-		int n=azero+l;
-		if(n>bzero)
+		int n = azero + l;
+		if (n > bzero)
 		{
-			n-=bzero;
-			floatbtmp.num.reserve(n+a.len);
-			floatbtmp.num.assign(n,0);
-			for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
-			floatbtmp.sign=a.sign;
-			return integer::div_newton(floatbtmp,b,floatbtmp,0,1);
+			n -= bzero;
+			floatbtmp.num.reserve(n + a.len);
+			floatbtmp.num.assign(n, 0);
+			for (int i = 0; i < a.len; i++) { floatbtmp.num.push_back(a.ptr[i]); }
+			floatbtmp.sign = a.sign;
+			return integer::div_newton(floatbtmp, b, floatbtmp, 0, 1);
 		}
 		else
 		{
-			bzero-=n;
-			floatbtmp=a;
-			return integer::div_newton(floatbtmp,b,floatbtmp,bzero,1);
+			bzero -= n;
+			floatbtmp = a;
+			return integer::div_newton(floatbtmp, b, floatbtmp, bzero, 1);
 		}
 	}
 	else
 	{
-		return div_native(a,b,l,azero,bzero);
+		return div_native(a, b, l, azero, bzero);
 	}
 }
 //不检查指数的mul,div溢出
-floatb floatb::multiply(const floatb& b,int l) const//尝试结果validlehgth=l
+floatb floatb::multiply(const floatb& b, int l) const//尝试结果validlehgth=l
 {
 	integer::view aview = getview(), bview = b.getview();
-	int azero=ZERO,bzero=b.ZERO,la = aview.len+azero, lb = bview.len+bzero;
-	if(l>la){l=la;}
-	if(l>lb){l=lb;}
-	if(l<1){l=1;}
-	floatb ans;ans.EXP=EXP+b.EXP;
-	int gap=la-l;
-	if(gap>0){aview=leftshiftview(azero,gap);ans.EXP+=gap;}
-	gap=lb-l;
-	if(gap>0){bview=b.leftshiftview(bzero,gap);ans.EXP+=gap;}
-	ans.EXP+=azero+bzero;
-	ans.NUM = integer::shiftmul(aview,bview,l+ 2, ans.EXP);
-    ans.setvalidlength(l);
-	return ans;
-}
-
-floatb floatb::divide(const floatb& b,int l) const//尝试NUM层面a*base^(l+flag)/b,尝试结果validlehgth=l
-{
-	if(!b.NUM.num.back()){std::fputs("floatbdiv0", stdout);exit(0);}
-	integer::view aview = getview(), bview = b.getview();
-	int azero=ZERO,bzero=b.ZERO,la = aview.len+azero, lb = bview.len+bzero;
-	if(l>la){l=la;}
-	if(l>lb){l=lb;}
-	if(l<1){l=1;}
-	floatb ans;
-	ans.EXP=EXP-b.EXP-l;
-	int gap=la-l;
-	if(gap>0){aview=leftshiftview(azero,gap);ans.EXP+=gap;}
-	gap=lb-l;
-	if(gap>0){bview=b.leftshiftview(bzero,gap);ans.EXP-=gap;}
-	bool flag=NUM.num.back()<=b.NUM.num.back()&&(bview.len>1);
-	//当走quotient路时自动截断t低位
-	//a*base^l/b如果商l+1位，quotient部分zero+1已经足够,否则进一步zero++,l++
-	ans.EXP-=flag;
-	ans.NUM=divide_core(aview,bview,l+flag,azero+flag,bzero+flag);
+	int azero = ZERO, bzero = b.ZERO, la = aview.len + azero, lb = bview.len + bzero;
+	if (l > la) { l = la; }
+	if (l > lb) { l = lb; }
+	if (l < 1) { l = 1; }
+	floatb ans; ans.EXP = EXP + b.EXP;
+	int gap = la - l;
+	if (gap > 0) { aview = leftshiftview(azero, gap); ans.EXP += gap; }
+	gap = lb - l;
+	if (gap > 0) { bview = b.leftshiftview(bzero, gap); ans.EXP += gap; }
+	ans.EXP += azero + bzero;
+	ans.NUM = integer::shiftmul(aview, bview, l + 2, ans.EXP);
 	ans.setvalidlength(l);
 	return ans;
 }
-integer floatb::intdiv(const floatb&b,floatb&r,bool wantq)const
+
+floatb floatb::divide(const floatb& b, int l) const//尝试NUM层面a*base^(l+flag)/b,尝试结果validlehgth=l
 {
-	if(b.validlength()+b.EXP<=EXP){std::fputs("intdiv", stdout);exit(0);}
-	if(validlength()+EXP<=b.EXP){r=*this;return 0;}
-	int gap=EXP-b.EXP;
-	integer::view aview=getview(),bview=b.getview();
-	int azero,bzero;
+	if (!b.NUM.num.back()) { std::fputs("floatbdiv0", stdout); exit(0); }
+	integer::view aview = getview(), bview = b.getview();
+	int azero = ZERO, bzero = b.ZERO, la = aview.len + azero, lb = bview.len + bzero;
+	if (l > la) { l = la; }
+	if (l > lb) { l = lb; }
+	if (l < 1) { l = 1; }
+	floatb ans;
+	ans.EXP = EXP - b.EXP - l;
+	int gap = la - l;
+	if (gap > 0) { aview = leftshiftview(azero, gap); ans.EXP += gap; }
+	gap = lb - l;
+	if (gap > 0) { bview = b.leftshiftview(bzero, gap); ans.EXP -= gap; }
+	bool flag = NUM.num.back() <= b.NUM.num.back() && (bview.len > 1);
+	//当走quotient路时自动截断t低位
+	//a*base^l/b如果商l+1位，quotient部分zero+1已经足够,否则进一步zero++,l++
+	ans.EXP -= flag;
+	ans.NUM = divide_core(aview, bview, l + flag, azero + flag, bzero + flag);
+	ans.setvalidlength(l);
+	return ans;
+}
+integer floatb::intdiv(const floatb& b, floatb& r, bool wantq)const
+{
+	if (b.validlength() + b.EXP <= EXP) { std::fputs("intdiv", stdout); exit(0); }
+	if (validlength() + EXP <= b.EXP) { r = *this; return 0; }
+	int gap = EXP - b.EXP;
+	integer::view aview = getview(), bview = b.getview();
+	int azero, bzero;
 	//std::cout<<gap<<" "<<validlength()<<" "<<b.validlength()<<"\n";
-	if(gap>0){aview=getview(),bview=b.leftshiftview(bzero,gap),azero=ZERO;}
-	else{bview=b.getview(),aview=leftshiftview(azero,-gap),bzero=b.ZERO;}
-	r.ZERO=std::min(azero,bzero);
-	r.EXP=std::max(EXP,b.EXP);
-	azero-=r.ZERO,bzero-=r.ZERO;
-	int la=aview.len+azero,lb=bview.len+bzero;
-	gap=la-lb;
-	if(gap<0){r=*this;return 0;}
-	r.NUM.num.reserve(la+1);
-	r.NUM.num.assign(azero,0);
-	for(int i=0;i<aview.len;i++){r.NUM.num.push_back(aview.ptr[i]);}
-	r.NUM.sign=NUM.sign;
+	if (gap > 0) { aview = getview(), bview = b.leftshiftview(bzero, gap), azero = ZERO; }
+	else { bview = b.getview(), aview = leftshiftview(azero, -gap), bzero = b.ZERO; }
+	r.ZERO = std::min(azero, bzero);
+	r.EXP = std::max(EXP, b.EXP);
+	azero -= r.ZERO, bzero -= r.ZERO;
+	int la = aview.len + azero, lb = bview.len + bzero;
+	gap = la - lb;
+	if (gap < 0) { r = *this; return 0; }
+	r.NUM.num.reserve(la + 1);
+	r.NUM.num.assign(azero, 0);
+	for (int i = 0; i < aview.len; i++) { r.NUM.num.push_back(aview.ptr[i]); }
+	r.NUM.sign = NUM.sign;
 	integer bb;
 	bb.num.reserve(lb);
-	bb.num.assign(bzero,0);
-	for(int i=0;i<bview.len;i++){bb.num.push_back(bview.ptr[i]);}
-	bb.sign=b.NUM.sign;
-	integer q=integer::divide(r.NUM,bb,r.NUM,wantq);
+	bb.num.assign(bzero, 0);
+	for (int i = 0; i < bview.len; i++) { bb.num.push_back(bview.ptr[i]); }
+	bb.sign = b.NUM.sign;
+	integer q = integer::divide(r.NUM, bb, r.NUM, wantq);
 	r.foldzero();
 	return q;
 }
 
-floatb floatb::calpower(int n,int l)const
+floatb floatb::calpower(int n, int l)const
 {
-	floatb c=integer(NUM.num.back()?1:0);
-	int l0=validlength();
-	if(l>l0){l=l0;}
-	if(l<1){l=1;}
-	bool flag=!n||!NUM.num.back();
-	c.setvalidlength(l+=(!flag));
-	if(flag){return c;}
-	floatb a=from(l);
-	bool neg=n<0;
-	if(neg){n=-n;}
-	floatb ans=n&1?a:c;
+	floatb c = integer(NUM.num.back() ? 1 : 0);
+	int l0 = validlength();
+	if (l > l0) { l = l0; }
+	if (l < 1) { l = 1; }
+	bool flag = !n || !NUM.num.back();
+	c.setvalidlength(l += (!flag));
+	if (flag) { return c; }
+	floatb a = from(l);
+	bool neg = n < 0;
+	if (neg) { n = -n; }
+	floatb ans = n & 1 ? a : c;
 	while (n >>= 1)
 	{
-		a = a.multiply(a,l);
-		if (n & 1) { ans = ans.multiply(a,l); }
+		a = a.multiply(a, l);
+		if (n & 1) { ans = ans.multiply(a, l); }
 	}
-	if(neg){ans=c/ans;}
+	if (neg) { ans = c / ans; }
 	ans.setvalidlength(--l);
 	return ans;
 }
 
 
-floatb floatb::calroot(int n,int l)const
+floatb floatb::calroot(int n, int l)const
 {
-	floatb c=integer(NUM.num.back()?1:0);
-	int l0=validlength();
-	if(l>l0){l=l0;}
-	if(l<1){l=1;}
+	floatb c = integer(NUM.num.back() ? 1 : 0);
+	int l0 = validlength();
+	if (l > l0) { l = l0; }
+	if (l < 1) { l = 1; }
 	c.setvalidlength(l);
-	if(!n||!NUM.num.back()){return c;}
+	if (!n || !NUM.num.back()) { return c; }
 	floatb a;
-	if(n<0){a=c.divide(*this,l);n=-n;}
-	else{a=*this;}
+	if (n < 0) { a = c.divide(*this, l); n = -n; }
+	else { a = *this; }
 	a.setvalidlength(l);
-	if(n==1){return a;}
-	ll t=(ll)l*n,gap=(t-l)*Blen,h=(n-(gap-(ll)a.EXP*Blen)%n)%n;
-	if(t>1e9){std::fputs("calroot", stdout);exit(0);}//validlenth()*n要在int一定余量以内,否则integer::root内部参数溢出,超高精度开超大次根用floatb自己写牛顿迭代
-	gap+=h;
-	floatbtmp=a.getview();
+	if (n == 1) { return a; }
+	ll t = (ll)l * n, gap = (t - l) * Blen, h = (n - (gap - (ll)a.EXP * Blen) % n) % n;
+	if (t > 1e9) { std::fputs("calroot", stdout); exit(0); }//validlenth()*n要在int一定余量以内,否则integer::root内部参数溢出,超高精度开超大次根用floatb自己写牛顿迭代
+	gap += h;
+	floatbtmp = a.getview();
 	//std::cout<<floatbtmp.num.size()<<"\n";
-	ll diff=gap+a.ZERO*Blen;
-	ll mindiff=(l*2+10-(int)floatbtmp.num.size())*Blen+diff%Blen;
+	ll diff = gap + a.ZERO * Blen;
+	ll mindiff = (l * 2 + 10 - (int)floatbtmp.num.size()) * Blen + diff % Blen;
 	int hiddenzero;
-	if(diff>mindiff){floatbtmp.mul2pow(mindiff);hiddenzero=(diff-mindiff)/Blen;}
-	else{floatbtmp.mul2pow(diff);hiddenzero=0;}
-	a.NUM=floatbtmp.root(n,0,hiddenzero);
-	ll aexp2=(a.EXP*Blen-gap)/n;
-	int aexp=aexp2/Blen,v=aexp2%Blen;
-	if(v<0){v+=Blen,aexp--;}
-	if(v){a.NUM.mul2pow(v);}
-	a.EXP=aexp;
-	a.ZERO=0;
-	a.LOW=0;
+	if (diff > mindiff) { floatbtmp.mul2pow(mindiff); hiddenzero = (diff - mindiff) / Blen; }
+	else { floatbtmp.mul2pow(diff); hiddenzero = 0; }
+	a.NUM = floatbtmp.root(n, 0, hiddenzero);
+	ll aexp2 = (a.EXP * Blen - gap) / n;
+	int aexp = aexp2 / Blen, v = aexp2 % Blen;
+	if (v < 0) { v += Blen, aexp--; }
+	if (v) { a.NUM.mul2pow(v); }
+	a.EXP = aexp;
+	a.ZERO = 0;
+	a.LOW = 0;
 	a.setvalidlength(l);
 	return a;
 }
 
-integer floatb::stringtob28(const std::string&s,int&e1)
+integer floatb::stringtob28(const std::string& s, int& e1)
 {
 	integer tmp;
-	int i=s.size()-1,end=std::max(-1,i-11);
-	while(i>end&&s[i]!='e'){i--;}if(i==end){i=s.size();}
-	int j=0;
-	for(;j<i&&s[j]!='.';j++);if(j==i){j=-1;}
-	e1=j>-1?-(i-j-1):0;
-	if(i+1<s.size()){e1+=std::stoi(s.substr(i+1));}
+	int i = s.size() - 1, end = std::max(-1, i - 11);
+	while (i > end && s[i] != 'e') { i--; }if (i == end) { i = s.size(); }
+	int j = 0;
+	for (; j < i && s[j] != '.'; j++); if (j == i) { j = -1; }
+	e1 = j > -1 ? -(i - j - 1) : 0;
+	if (i + 1 < s.size()) { e1 += std::stoi(s.substr(i + 1)); }
 	int l = 0;
 	if (s[0] == '-') { l = 1; tmp.sign = -1; }
-	int k=i-8;
-	for (; k> j&&k>l; k -= 8)
+	int k = i - 8;
+	for (; k > j && k > l; k -= 8)
 	{
 		int a = s[k] - 48;
 		for (int t = 1; t < 8; t++)
@@ -4126,25 +4130,25 @@ integer floatb::stringtob28(const std::string&s,int&e1)
 		}
 		tmp.num.push_back(a);
 	}
-	if(k>l)
+	if (k > l)
 	{
 		k--;
-		int a =s[k] - 48;
-		int t=1;
-		for (; t < j-k; t++)
+		int a = s[k] - 48;
+		int t = 1;
+		for (; t < j - k; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
 		}
-		for (t++; t <9; t++)
+		for (t++; t < 9; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
 		}
 		tmp.num.push_back(a);
-		k-=8;
+		k -= 8;
 	}
-	for (; k> l; k -= 8)
+	for (; k > l; k -= 8)
 	{
 		int a = s[k] - 48;
 		for (int t = 1; t < 8; t++)
@@ -4158,7 +4162,7 @@ integer floatb::stringtob28(const std::string&s,int&e1)
 	int a = 0;
 	for (; l < k; l++)
 	{
-		if(l==j){continue;}
+		if (l == j) { continue; }
 		a *= 10;
 		a += s[l] - 48;
 	}
@@ -4167,338 +4171,338 @@ integer floatb::stringtob28(const std::string&s,int&e1)
 	tmp.e8tob28();
 	return tmp;
 }
-floatb::floatb(const std::string&s)
+floatb::floatb(const std::string& s)
 {
 	int e1;
-	floatb tmp=stringtob28(s,e1);
-	int l=std::max(fblen,(int)tmp.NUM.num.size());
+	floatb tmp = stringtob28(s, e1);
+	int l = std::max(fblen, (int)tmp.NUM.num.size());
 	tmp.setvalidlength(l);
-	floatb h(10,l);
-	if(e1>0){*this=h.calpower(e1,l).multiply(tmp,l);}
-	else{*this=tmp.divide(h.calpower(-e1,l),l);}
+	floatb h(10, l);
+	if (e1 > 0) { *this = h.calpower(e1, l).multiply(tmp, l); }
+	else { *this = tmp.divide(h.calpower(-e1, l), l); }
 }
 
 void floatb::get()
 {
 	std::string s;
 	ib_read_token(s);
-	*this=floatb(s);
+	*this = floatb(s);
 }
 
 std::string floatb::tostring(int m) const//有一定误差
 {
-	if(!NUM.num.back())
+	if (!NUM.num.back())
 	{
-		std::string s;s.reserve(20);
+		std::string s; s.reserve(20);
 		s.push_back('0');
 		s.push_back('e');
-		int h=EXP*logBase/log(10)+0.5;
-		s+=std::to_string(h);
+		int h = EXP * logBase / log(10) + 0.5;
+		s += std::to_string(h);
 		return s;
 	}
-	int l0=validlength();//如果l0太小打印不精确
+	int l0 = validlength();//如果l0太小打印不精确
 	if (m > l0 || m < 1) { m = l0; }
-	if(m<5)
+	if (m < 5)
 	{
-		if(l0<5)
+		if (l0 < 5)
 		{
-			floatb tmp=*this;
+			floatb tmp = *this;
 			tmp.setvalidlength(5);
 			return tmp.tostring();
 		}
-		m=5;
+		m = 5;
 	}
-	int endexp=l0-m+EXP;
+	int endexp = l0 - m + EXP;
 	int n = abs(endexp) * (logBase / log(e8));
-    const bool flag = endexp < 0;
-	floatb h=integer(e8);h.setvalidlength(m);
-	if (flag) { n-=(n!=0);h=multiply(h.calpower(n,m),m); }
-	else { n++;h=divide(h.calpower(n,m),m);}
-	if(h.EXP>0){std::fputs("tostring", stdout);exit(0);}
+	const bool flag = endexp < 0;
+	floatb h = integer(e8); h.setvalidlength(m);
+	if (flag) { n -= (n != 0); h = multiply(h.calpower(n, m), m); }
+	else { n++; h = divide(h.calpower(n, m), m); }
+	if (h.EXP > 0) { std::fputs("tostring", stdout); exit(0); }
 	int hzero;
-	integer::view hview=h.leftshiftview(hzero,-h.EXP);
+	integer::view hview = h.leftshiftview(hzero, -h.EXP);
 	integer ans;
-	ans.num.reserve(hzero+hview.len);
-	ans.num.assign(hzero,0);
-	for(int i=0;i<hview.len;i++){ans.num.push_back(hview.ptr[i]);}
-	ans.sign=NUM.sign;
+	ans.num.reserve(hzero + hview.len);
+	ans.num.assign(hzero, 0);
+	for (int i = 0; i < hview.len; i++) { ans.num.push_back(hview.ptr[i]); }
+	ans.sign = NUM.sign;
 	return ans.tostring(m, flag ? -n : n);
 }
 
 void floatb::print(bool stdendl, int m) const
 {
-    std::fputs(tostring(m).c_str(), stdout);
-    if (stdendl) { std::fputc('\n', stdout); }
-    else { std::fputc(' ', stdout); }
+	std::fputs(tostring(m).c_str(), stdout);
+	if (stdendl) { std::fputc('\n', stdout); }
+	else { std::fputc(' ', stdout); }
 }
-bool floatb::absbigger(const floatb&b,bool  equal)const
+bool floatb::absbigger(const floatb& b, bool  equal)const
 {
-	int gap=validlength()+EXP-b.validlength()-b.EXP;
-	if(gap){return gap>0;}
-	integer::view  av=getview(),bv=b.getview();
-	gap=bv.len-av.len;
-	int i=av.len-1,end=std::max(-1,-gap-1);
-	for(;i>end&&av.ptr[i]==bv.ptr[i+gap];i--);
-	if(i==end){if(av.len>bv.len){return 1;}return equal;}
-	return av.ptr[i]>bv.ptr[i+gap];
+	int gap = validlength() + EXP - b.validlength() - b.EXP;
+	if (gap) { return gap > 0; }
+	integer::view  av = getview(), bv = b.getview();
+	gap = bv.len - av.len;
+	int i = av.len - 1, end = std::max(-1, -gap - 1);
+	for (; i > end && av.ptr[i] == bv.ptr[i + gap]; i--);
+	if (i == end) { if (av.len > bv.len) { return 1; }return equal; }
+	return av.ptr[i] > bv.ptr[i + gap];
 }
 floatb::expr fpow(const floatb& a, int n)
 {
-    floatb::expr now;
-    now.info.length = a.validlength();
-    now.info.lowexp = a.getlog() * n / logBase - now.info.length;
-    now.leaf = &a;
-    now.op = floatb::expr::optype::POW;
-    now.extra = n;
-    return now;
+	floatb::expr now;
+	now.info.length = a.validlength();
+	now.info.lowexp = a.getlog() * n / logBase - now.info.length;
+	now.leaf = &a;
+	now.op = floatb::expr::optype::POW;
+	now.extra = n;
+	return now;
 }
 
 floatb::expr froot(const floatb& a, int n)
 {
-    floatb::expr now;
-    now.info.length = a.validlength();
-    now.info.lowexp = a.getlog() / (n * logBase) - now.info.length;
-    now.leaf = &a;
-    now.op = floatb::expr::optype::ROOT;
-    now.extra = n;
-    return now;
+	floatb::expr now;
+	now.info.length = a.validlength();
+	now.info.lowexp = a.getlog() / (n * logBase) - now.info.length;
+	now.leaf = &a;
+	now.op = floatb::expr::optype::ROOT;
+	now.extra = n;
+	return now;
 }
 #endif
 #if fudian>1
 floatb mathb::mathbpi;
 floatb mathb::mathbln2;
-bool mathb::strict=0;
-floatb mathb::chudnovsky(int n,int need,bool pos)
+bool mathb::strict = 0;
+floatb mathb::chudnovsky(int n, int need, bool pos)
 {
-	integer c=640320,k=power(c,6)/(9<<3),k1=power(c,3)/120,a=545140134,b=13591409;
+	integer c = 640320, k = power(c, 6) / (9 << 3), k1 = power(c, 3) / 120, a = 545140134, b = 13591409;
 	std::vector<bst>l;
-	double f=(log(10)*14.15)/logBase;
-	for(ll j=0;j<n;j++)
+	double f = (log(10) * 14.15) / logBase;
+	for (ll j = 0; j < n; j++)
 	{
 		bst now;
-		if(pos)
+		if (pos)
 		{
-			now.need=std::max((int)(need-(2*j)*f),1);
-			now.p=j?integer((12*j-11)*(4*j-3))*integer((12*j-7)*(12*j-5))*integer((4*j-1)*(12*j-1)):1;
-			now.q=j?power((2*j-1)*j,3)*k:1;
-			now.t=(a*(2*j)+b)*now.p.NUM;
+			now.need = std::max((int)(need - (2 * j) * f), 1);
+			now.p = j ? integer((12 * j - 11) * (4 * j - 3)) * integer((12 * j - 7) * (12 * j - 5)) * integer((4 * j - 1) * (12 * j - 1)) : 1;
+			now.q = j ? power((2 * j - 1) * j, 3) * k : 1;
+			now.t = (a * (2 * j) + b) * now.p.NUM;
 		}
 		else
 		{
-			now.need=std::max((int)(need-(2*j+1)*f),1);
-			now.p=j?integer((12*j-5)*(4*j-1))*integer((12*j-1)*(12*j+1))*integer((4*j+1)*(12*j+5)):1;
-			now.q=j?power(j*(2*j+1),3)*k:k1;
-			now.t=(a*(2*j+1)+b)*now.p.NUM;
+			now.need = std::max((int)(need - (2 * j + 1) * f), 1);
+			now.p = j ? integer((12 * j - 5) * (4 * j - 1)) * integer((12 * j - 1) * (12 * j + 1)) * integer((4 * j + 1) * (12 * j + 5)) : 1;
+			now.q = j ? power(j * (2 * j + 1), 3) * k : k1;
+			now.t = (a * (2 * j + 1) + b) * now.p.NUM;
 		}
 		now.p.setvalidlength(need);
 		now.q.setvalidlength(need);
 		now.t.setvalidlength(need);
 		l.push_back(now);
 	}
-	samesign_sum(l,need);
-	return l.back().t/l.back().q;
+	samesign_sum(l, need);
+	return l.back().t / l.back().q;
 }
-void mathb::samesign_sum(std::vector<bst>&l,int need)
+void mathb::samesign_sum(std::vector<bst>& l, int need)
 {
-	bool extra=!l[0].pextra.NUM.num.empty();
-	while(l.size()>1)
+	bool extra = !l[0].pextra.NUM.num.empty();
+	while (l.size() > 1)
 	{
 		std::vector<bst>nextl;
-		int i=0;
-		if(l.size()&1)
+		int i = 0;
+		if (l.size() & 1)
 		{
-			l[0].pflag=0;
-			nextl.push_back(l[0]);i=1;
+			l[0].pflag = 0;
+			nextl.push_back(l[0]); i = 1;
 		}
 		floatb h;
-		for(;i+1<l.size();i+=2)
+		for (; i + 1 < l.size(); i += 2)
 		{
-			bst &left=l[i],&right=l[i+1];
+			bst& left = l[i], & right = l[i + 1];
 			bst now;
-			now.need=left.need;
-			bool needp=(i+2!=l.size());
-			if(needp)
+			now.need = left.need;
+			bool needp = (i + 2 != l.size());
+			if (needp)
 			{
-				now.pflag=left.pflag&&right.pflag;
-				if(now.pflag==0||h.NUM.num.empty())
+				now.pflag = left.pflag && right.pflag;
+				if (now.pflag == 0 || h.NUM.num.empty())
 				{
-					now.p=right.p.multiply(left.p,now.need);now.p.setvalidlength(need);
-					if(now.pflag){h=now.p;}
+					now.p = right.p.multiply(left.p, now.need); now.p.setvalidlength(need);
+					if (now.pflag) { h = now.p; }
 				}
-				else{now.p=h;}
-				if(extra){now.pextra=left.pextra.multiply(right.pextra,now.need);}
+				else { now.p = h; }
+				if (extra) { now.pextra = left.pextra.multiply(right.pextra, now.need); }
 			}
-			now.q=left.q.multiply(right.q,now.need);now.q.setvalidlength(need);
-			now.t=left.t.multiply(right.q,now.need)+right.t.multiply(extra?left.p.multiply(left.pextra,now.need):left.p,now.need);now.t.setvalidlength(need);
+			now.q = left.q.multiply(right.q, now.need); now.q.setvalidlength(need);
+			now.t = left.t.multiply(right.q, now.need) + right.t.multiply(extra ? left.p.multiply(left.pextra, now.need) : left.p, now.need); now.t.setvalidlength(need);
 			nextl.push_back(now);
-			bst l,r;
-			std::swap(l,left);
-			std::swap(r,right);
+			bst l, r;
+			std::swap(l, left);
+			std::swap(r, right);
 		}
-		l=std::move(nextl);
+		l = std::move(nextl);
 	}
 }
 floatb mathb::getpi(int n0)
 {
-	int gap=mathbpi.validlength()-n0;
-	if(gap<0)
+	int gap = mathbpi.validlength() - n0;
+	if (gap < 0)
 	{
-		int n=std::max(n0+50,100);
-		int term=n*logBase/(log(10)*14.15)+2;
-		int need=n+3;
-		floatb y(640320,need),z(12,need);
-		mathbpi=y*froot(y,2)/((chudnovsky(term/2,need,1)-chudnovsky(term/2,need,0))*z);
+		int n = std::max(n0 + 50, 100);
+		int term = n * logBase / (log(10) * 14.15) + 2;
+		int need = n + 3;
+		floatb y(640320, need), z(12, need);
+		mathbpi = y * froot(y, 2) / ((chudnovsky(term / 2, need, 1) - chudnovsky(term / 2, need, 0)) * z);
 		mathbpi.setvalidlength(n);
-		gap=mathbpi.validlength()-n0;
+		gap = mathbpi.validlength() - n0;
 	}
 	floatb ans;
-	ans.NUM=mathbpi.leftshiftview(ans.ZERO,gap);
-	ans.EXP=mathbpi.EXP+gap;
+	ans.NUM = mathbpi.leftshiftview(ans.ZERO, gap);
+	ans.EXP = mathbpi.EXP + gap;
 	ans.foldzero();
 	return ans;
 }
-int mathb::samelimb(const floatb&a,const floatb&b)
+int mathb::samelimb(const floatb& a, const floatb& b)
 {
-	int avl=a.validlength(),bvl=b.validlength(),ahexp=a.EXP+avl,bhexp=b.EXP+bvl,aback=a.NUM.num.back(),bback=b.NUM.num.back();
-	bool fail=ahexp!=bhexp||abs(aback-bback)>2;
-	bool edge=0;
-	if(ahexp==bhexp+1)
+	int avl = a.validlength(), bvl = b.validlength(), ahexp = a.EXP + avl, bhexp = b.EXP + bvl, aback = a.NUM.num.back(), bback = b.NUM.num.back();
+	bool fail = ahexp != bhexp || abs(aback - bback) > 2;
+	bool edge = 0;
+	if (ahexp == bhexp + 1)
 	{
 		avl--;
-		edge|=aback==1&&bback==Bmask;
+		edge |= aback == 1 && bback == Bmask;
 	}
-	else if(ahexp+1==bhexp)
+	else if (ahexp + 1 == bhexp)
 	{
 		bvl--;
-		edge|=aback==Bmask&&bback==1;
+		edge |= aback == Bmask && bback == 1;
 	}
-	if(fail&&!edge){return 0;}
-	floatb c=b-a;
-	int cnt=-c.validlength()+(!c.NUM.num.back());
-	if(a.EXP<b.EXP)
+	if (fail && !edge) { return 0; }
+	floatb c = b - a;
+	int cnt = -c.validlength() + (!c.NUM.num.back());
+	if (a.EXP < b.EXP)
 	{
-		cnt+=bvl;
+		cnt += bvl;
 	}
 	else
 	{
-		cnt+=avl;
+		cnt += avl;
 	}
-    return std::max(cnt,0);
+	return std::max(cnt, 0);
 }
-floatb mathb::agm(floatb a,floatb b,int l)
+floatb mathb::agm(floatb a, floatb b, int l)
 {
-     int la=a.validlength(),lb=b.validlength();
-    if(l>la){l=la;}
-    if(l>lb){l=lb;}
-    if(l<1){l=1;}
-    int good=samelimb(a,b),need=l+1;
-    floatb  two(2,need);
-    while(a.NUM.num.back()&&good<need-1)
-    {
-        if(good*10>need)
-        {
-            int n=need/(2*good);
-            if(!n)
-            {
-                a=(a+b)/two;break;
-            }
-            floatb z=(a-b)/(a+b),h(16384,need+1),z2=z*z,z4;
-            h=h-floatb(4096,need+1)*z2;
-            if(n>1){h=h-floatb(1280,need+1)*(z4=z2*z2);}
-            if(n>2){h=h-floatb(704,need+1)*(z4*z2);}
-            if(n>3){h=h-floatb(469,need+1)*(z4*z4);}
-            floatb tmp;tmp.NUM=h.NUM;
-            tmp.NUM.mul2pow(Blen-15);tmp.EXP=h.EXP-1;tmp.ZERO=h.ZERO;
-            a=(a+b)*tmp;break;
-        }
-        a.setvalidlength(need);
-        b.setvalidlength(need);
-        floatb c=(a+b)/two;
-        b=a.multiply(b,need).calroot(2,need);
-        a=std::move(c);
-        good=samelimb(a,b);
-    }
-    a.setvalidlength(l);
-    return a;
-}
-floatb mathb::atanh_1divm_mulm(int m,int n,int need,bool odd)//atanh(1/m)*m
-{
-    std::vector<bst>l;
-    integer m4=power(m*m,2);
-	double f=2*log(m)/logBase;
-    for(ll j=0;j<n;j++)
-    {
-        bst now;
-		if(odd)
+	int la = a.validlength(), lb = b.validlength();
+	if (l > la) { l = la; }
+	if (l > lb) { l = lb; }
+	if (l < 1) { l = 1; }
+	int good = samelimb(a, b), need = l + 1;
+	floatb  two(2, need);
+	while (a.NUM.num.back() && good < need - 1)
+	{
+		if (good * 10 > need)
 		{
-			now.p.NUM=j?4*j-1:1;
-			now.q.NUM=j?m4*(4*j+3):(m*m*3);
-			now.need=std::max((int)(need-(2*j+1)*f),1);
+			int n = need / (2 * good);
+			if (!n)
+			{
+				a = (a + b) / two; break;
+			}
+			floatb z = (a - b) / (a + b), h(16384, need + 1), z2 = z * z, z4;
+			h = h - floatb(4096, need + 1) * z2;
+			if (n > 1) { h = h - floatb(1280, need + 1) * (z4 = z2 * z2); }
+			if (n > 2) { h = h - floatb(704, need + 1) * (z4 * z2); }
+			if (n > 3) { h = h - floatb(469, need + 1) * (z4 * z4); }
+			floatb tmp; tmp.NUM = h.NUM;
+			tmp.NUM.mul2pow(Blen - 15); tmp.EXP = h.EXP - 1; tmp.ZERO = h.ZERO;
+			a = (a + b) * tmp; break;
 		}
-        else
+		a.setvalidlength(need);
+		b.setvalidlength(need);
+		floatb c = (a + b) / two;
+		b = a.multiply(b, need).calroot(2, need);
+		a = std::move(c);
+		good = samelimb(a, b);
+	}
+	a.setvalidlength(l);
+	return a;
+}
+floatb mathb::atanh_1divm_mulm(int m, int n, int need, bool odd)//atanh(1/m)*m
+{
+	std::vector<bst>l;
+	integer m4 = power(m * m, 2);
+	double f = 2 * log(m) / logBase;
+	for (ll j = 0; j < n; j++)
+	{
+		bst now;
+		if (odd)
 		{
-			now.p.NUM=j?4*j-3:1;
-			now.q.NUM=j?m4*(4*j+1):integer(1);
-			now.need=std::max((int)(need-(2*j)*f),1);
+			now.p.NUM = j ? 4 * j - 1 : 1;
+			now.q.NUM = j ? m4 * (4 * j + 3) : (m * m * 3);
+			now.need = std::max((int)(need - (2 * j + 1) * f), 1);
+		}
+		else
+		{
+			now.p.NUM = j ? 4 * j - 3 : 1;
+			now.q.NUM = j ? m4 * (4 * j + 1) : integer(1);
+			now.need = std::max((int)(need - (2 * j) * f), 1);
 		}
 		now.p.setvalidlength(need);
-        now.t=now.p;
-        now.q.setvalidlength(need);
-        l.push_back(now);
-    }
-    samesign_sum(l,need);
-	return l.back().t/l.back().q;
+		now.t = now.p;
+		now.q.setvalidlength(need);
+		l.push_back(now);
+	}
+	samesign_sum(l, need);
+	return l.back().t / l.back().q;
 }
 floatb mathb::getln2(int n0)
 {
-	int gap=mathbln2.validlength()-n0;
-	if(gap<0)
+	int gap = mathbln2.validlength() - n0;
+	if (gap < 0)
 	{
-		int n=std::max(n0+50,100);
-		int a=26,b=4801,c=8749;
-		int term=logBase*n/(4*log(a))+2,need=n+3;
-		floatb aa=(atanh_1divm_mulm(a,term,need,0)+atanh_1divm_mulm(a,term,need,1))/floatb(a,need);
-		term=logBase*n/(4*log(b))+2;
-		floatb bb=(atanh_1divm_mulm(b,term,need,0)+atanh_1divm_mulm(b,term,need,1))/floatb(b,need);
-		term=logBase*n/(4*log(c))+2;
-		floatb cc=(atanh_1divm_mulm(c,term,need,0)+atanh_1divm_mulm(c,term,need,1))/floatb(c,need);
-		mathbln2=floatb(18,need)*aa-floatb(2,need)*bb+floatb(8,need)*cc;
+		int n = std::max(n0 + 50, 100);
+		int a = 26, b = 4801, c = 8749;
+		int term = logBase * n / (4 * log(a)) + 2, need = n + 3;
+		floatb aa = (atanh_1divm_mulm(a, term, need, 0) + atanh_1divm_mulm(a, term, need, 1)) / floatb(a, need);
+		term = logBase * n / (4 * log(b)) + 2;
+		floatb bb = (atanh_1divm_mulm(b, term, need, 0) + atanh_1divm_mulm(b, term, need, 1)) / floatb(b, need);
+		term = logBase * n / (4 * log(c)) + 2;
+		floatb cc = (atanh_1divm_mulm(c, term, need, 0) + atanh_1divm_mulm(c, term, need, 1)) / floatb(c, need);
+		mathbln2 = floatb(18, need) * aa - floatb(2, need) * bb + floatb(8, need) * cc;
 		mathbln2.setvalidlength(n);
-		gap=mathbln2.validlength()-n0;
+		gap = mathbln2.validlength() - n0;
 	}
 	floatb ans;
-	ans.NUM=mathbln2.leftshiftview(ans.ZERO,gap);
-	ans.EXP=mathbln2.EXP+gap;
+	ans.NUM = mathbln2.leftshiftview(ans.ZERO, gap);
+	ans.EXP = mathbln2.EXP + gap;
 	ans.foldzero();
 	return ans;
 }
-int mathb::mod_pidiv2(floatb a,floatb&r)
+int mathb::mod_pidiv2(floatb a, floatb& r)
 {
-	if(a.EXP>=0){std::fputs("mod_pidiv2", stdout);exit(0);}
-	floatb flag=integer((ll)(fftpi/4*Base));flag.EXP=-1;
-	if(!a.absbigger(flag,1))
+	if (a.EXP >= 0) { std::fputs("mod_pidiv2", stdout); exit(0); }
+	floatb flag = integer((ll)(fftpi / 4 * Base)); flag.EXP = -1;
+	if (!a.absbigger(flag, 1))
 	{
-		r=a;
+		r = a;
 		return 0;
 	}
-	int avl=a.validlength(),aexp=a.EXP,need=avl+2;
-	int gap=need+aexp;
-	bool fake=avl+aexp>0&&gap>0;
-	if(fake){a.setvalidlength(avl+gap);}
+	int avl = a.validlength(), aexp = a.EXP, need = avl + 2;
+	int gap = need + aexp;
+	bool fake = avl + aexp > 0 && gap > 0;
+	if (fake) { a.setvalidlength(avl + gap); }
 	//参与运算的除数长度超过商长度才能商确定性
 	//a=b*q+r,b*q要a.exp精确,q是a.exp+avl量级,b需精确到-avl参与运算
 	//此时b长度avl超过商长度a.exp+avl
-	floatb pidiv2=getpi(need);
-	pidiv2.NUM.mul2pow(Blen-1);pidiv2.EXP--;
-	int q=a.intdiv(pidiv2,r).num[0];
-	q*=a.NUM.sign;
-	if(r.absbigger(flag,1))
+	floatb pidiv2 = getpi(need);
+	pidiv2.NUM.mul2pow(Blen - 1); pidiv2.EXP--;
+	int q = a.intdiv(pidiv2, r).num[0];
+	q *= a.NUM.sign;
+	if (r.absbigger(flag, 1))
 	{
-		if(r.NUM.sign>0){r=r-pidiv2;q++;}
-		else{r=r+pidiv2;q--;}
+		if (r.NUM.sign > 0) { r = r - pidiv2; q++; }
+		else { r = r + pidiv2; q--; }
 	}
-	if(fake){r.clear(aexp);}
-	return (q%4+4)&3;//a=q*(pi/2)+r mod 2pi
+	if (fake) { r.clear(aexp); }
+	return (q % 4 + 4) & 3;//a=q*(pi/2)+r mod 2pi
 }
 /*
 
@@ -4506,362 +4510,363 @@ int mathb::mod_pidiv2(floatb a,floatb&r)
 #include<iostream>
 int main()
 {
-    int test=100,k=20;
-    floatb::fblen=test+k;
-    floatb a=fln(fb(1)+fb(9.4e-234));
-    floatb::fblen=test;
-    floatb b=fln(fb(1)+fb(9.4e-234));
-    std::cout<<mathb::samelimb(a,b)<<" "<<b.validlength()<<"\n";
-    std::cout<<b.NUM.num[b.LOW]<<" "<<a.NUM.num[a.LOW+k]<<"\n";
-    b.print(1,0);
+	int test=100,k=20;
+	floatb::fblen=test+k;
+	floatb a=fln(fb(1)+fb(9.4e-234));
+	floatb::fblen=test;
+	floatb b=fln(fb(1)+fb(9.4e-234));
+	std::cout<<mathb::samelimb(a,b)<<" "<<b.validlength()<<"\n";
+	std::cout<<b.NUM.num[b.LOW]<<" "<<a.NUM.num[a.LOW+k]<<"\n";
+	b.print(1,0);
 }
 */
-floatb mathb::ln_useagm(const floatb&a)
+floatb mathb::ln_useagm(const floatb& a)
 {
-	if(a.NUM.num.back()==0||a.NUM.sign<0){std::fputs("ln", stdout);exit(0);}
-	int l=a.validlength();
-	floatb q=getpi(l+2).divide(floatb(2,l+2),l+2);
-	ll h=(l+a.EXP-1)*Blen,k=l*Blen,m=k/2-h;
-	while((h+m)*2<k){m++;}
-	int q1=m/Blen,r1=m%Blen;
-	if(r1<0){r1+=Blen,q1--;}
+	if (a.NUM.num.back() == 0 || a.NUM.sign < 0) { std::fputs("ln", stdout); exit(0); }
+	int l = a.validlength();
+	floatb q = getpi(l + 2).divide(floatb(2, l + 2), l + 2);
+	ll h = (l + a.EXP - 1) * Blen, k = l * Blen, m = k / 2 - h;
+	while ((h + m) * 2 < k) { m++; }
+	int q1 = m / Blen, r1 = m % Blen;
+	if (r1 < 0) { r1 += Blen, q1--; }
 	floatb b;
-	b.NUM=a.getview();
+	b.NUM = a.getview();
 	b.NUM.mul2pow(r1);
-	b.ZERO=a.ZERO+1;
-	b.EXP=a.EXP+q1-1;
-	int need=l+1;
-	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
-	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
-	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
-	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));
+	b.ZERO = a.ZERO + 1;
+	b.EXP = a.EXP + q1 - 1;
+	int need = l + 1;
+	floatb ans = q / agm(floatb(1, need), floatb(4, need).divide(b, need), need);
+	if (m) { ans = ans - floatb(m, l + 2) * getln2(l + 2); }
+	floatb flag; flag.NUM.num.push_back(Base >> 1); flag.EXP = -1;
+	if (a.absbigger(integer(2), 1) || (!a.absbigger(flag, 1))) {
+		ans.setvalidlength(l - (strict && l > 1 && !ans.absbigger(integer(1), 1)));
 	}
 	else
 	{
-		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict&&a.absbigger(integer(1),1)));
+		ans.setvalidlength(floatb(floatb(1, 1 << 30) - a).validlength() + (!strict && a.absbigger(integer(1), 1)));
 	}
 	return  ans;
 }
-floatb mathb::exp_bst(const floatb&x,int endexp,int need)
+floatb mathb::exp_bst(const floatb& x, int endexp, int need)
 {
-    std::vector<mathb::bst>l;
-	floatb h=x.from(2),u(1,2),v=u;//因为没有归一化from1无法保证会不会变成1bit垃圾
-    for(ll j=0;;j++)
-    {
-        mathb::bst now;
-        now.p=j?x:floatb(1,need);
-		now.pflag=j;
-        now.q=floatb(j?j:1,need);
-        now.t=now.p;
-		if(j)
+	std::vector<mathb::bst>l;
+	floatb h = x.from(2), u(1, 2), v = u;//因为没有归一化from1无法保证会不会变成1bit垃圾
+	for (ll j = 0;; j++)
+	{
+		mathb::bst now;
+		now.p = j ? x : floatb(1, need);
+		now.pflag = j;
+		now.q = floatb(j ? j : 1, need);
+		now.t = now.p;
+		if (j)
 		{
-			u=u.multiply(h,2);
-			v=v.multiply(floatb(j,2),2);
+			u = u.multiply(h, 2);
+			v = v.multiply(floatb(j, 2), 2);
 		}
-		now.need=u.EXP-v.EXP-endexp;
-		if(j&&now.need<1){break;}
-        l.push_back(now);
-    }
-    mathb::samesign_sum(l,need);
-    return l.back().t/l.back().q;
+		now.need = u.EXP - v.EXP - endexp;
+		if (j && now.need < 1) { break; }
+		l.push_back(now);
+	}
+	mathb::samesign_sum(l, need);
+	return l.back().t / l.back().q;
 }
 //依然保持输出精度被输入精度钳制
-floatb mathb::exp_usebs(const floatb&a)
+floatb mathb::exp_usebs(const floatb& a)
 {
-	if(a.getlog()>20||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
-    int l=-a.EXP;
-	if(!strict)
+	if (a.getlog() > 20 || a.EXP > -1) { std::fputs("exp", stdout); exit(0); }
+	int l = -a.EXP;
+	if (!strict)
 	{
-		l+=(a.EXP+a.validlength()>0);
+		l += (a.EXP + a.validlength() > 0);
 	}
-	if(!a.absbigger(integer(1),1)){l=std::min(floatb::fblen,l);}
+	if (!a.absbigger(integer(1), 1)) { l = std::min(floatb::fblen, l); }
 	floatb b;
-    int m=std::max((int)(a.getlog()/log(2)+30),0);
-    if(m)
-    {
-        int q=m/Blen,r=m%Blen;
-        if(r){q++,r-=Blen;}
-        b.NUM=a.getview();
-        b.NUM.mul2pow(-r);
-        b.EXP=a.EXP-q;
-        b.ZERO=a.ZERO;
-    }
-    else{b=a;}
-	b.NUM.sign=1;
-    integer::view  bview=b.getview();
-    int lb=bview.len,bexp=b.ZERO+b.EXP;
-    int need=l+2;
-    floatb ans(1,need);
-    int gap=2,nextlb;
-    do
-    {
-        floatb h;
-        nextlb=std::max(lb-1-gap,0);
-        h.NUM=integer::view(bview.ptr,nextlb,lb-1,bview.sign);
-        if(h.NUM.num.back())
-        {
-            h.EXP=bexp+nextlb;
-			if(h.validlength()+h.EXP<-need-1){break;}
-            h.setvalidlength(need);
-			ans=ans.multiply(exp_bst(h,-need-1,need),need);
-        }
-        gap<<=1;
-    }while(lb=nextlb);
-    for(int i=0;i<m;i++){ans=ans.multiply(ans,need);}
-	if(a.NUM.sign<0){ans=floatb(1,l+1).divide(ans,l+1);}
-	ans.setvalidlength(l);
-    return ans;
-}
-floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool odd)//atan(m)/m
-{
-    std::vector<mathb::bst>l;
-	double f=-m2.getlog()/logBase;
-    for(ll j=0;j<n;j++)
-    {
-        mathb::bst now;
-		now.pflag=j;
-		if(odd)
-		{
-            //now.p=j?m4.multiply(floatb(4*j-1,need),need):m2;
-			now.p=j?m4:m2;
-			now.pextra=floatb(j?4*j-1:1,need);
-            now.q.NUM=j?4*j+3:3;
-			now.need=std::max((int)(need-(2*j+1)*f),1);
-		}
-        else
-		{
-            //now.p=j?m4.multiply(floatb(4*j-3,need),need):floatb(1,need);
-			now.p=j?m4:floatb(1,need);
-			now.pextra=floatb(j?4*j-3:1,need);
-            now.q.NUM=j?4*j+1:1;
-			now.need=std::max((int)(need-(2*j)*f),1);
-		}
-        now.t=now.p.multiply(now.pextra,need);
-        now.q.setvalidlength(need);
-        l.push_back(now);
-    }
-    mathb::samesign_sum(l,need);
-	return l.back().t/l.back().q;
-}
-floatb mathb::atan_usebs(const floatb&x)
-{
-    bool flag=x.absbigger(integer(1),0);
-    floatb a;
-	int l=x.validlength();
-    if(flag)
+	int m = std::max((int)(a.getlog() / log(2) + 30), 0);
+	if (m)
 	{
-		l=std::min(floatb::fblen,x.EXP+2*l+1);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
-		a=floatb(1,l).divide(x,l);
+		int q = m / Blen, r = m % Blen;
+		if (r) { q++, r -= Blen; }
+		b.NUM = a.getview();
+		b.NUM.mul2pow(-r);
+		b.EXP = a.EXP - q;
+		b.ZERO = a.ZERO;
 	}
-    else{a=x;}
-    a.NUM.sign=1;
-    int m=0;
-	a.setvalidlength(++l);
-    while(a.getlog()>-logBase*0.5)
-    {
-        m++;
-		floatb one(1,l+3);
-        floatb b=a.multiply(a,l)+one;
-        a=a.divide(b.calroot(2,l)+one,l);
-    }
-    int endexp=a.EXP-1;
-    int gap=endexp>-50?100:2,highexp;
-    floatb sum(0,3-endexp);
-    while(a.NUM.num.back()&&(highexp=a.EXP+a.validlength())>endexp)
-    {
-        integer::view aview=a.getview();
-        floatb b;
-        int bstart=std::max(aview.len-gap,0);
-        b.NUM=integer::view(aview.ptr,bstart,aview.len-1,aview.sign);
-        b.EXP=a.EXP+a.ZERO+bstart;
-        int need=highexp-endexp+1;
-        b.setvalidlength(need);
-        int term=logBase*need/(-b.getlog()*4)+1;
-		floatb m2=b*b,m4=m2*m2;
-        sum=sum+(atan_m_divm(m4,m2,term,need,0)-atan_m_divm(m4,m2,term,need,1))*b;
-        if(!bstart){break;}
-        a=floatb(a-b)/(floatb(1,3-endexp)+a*b);
-        gap<<=1;
-    }
-    floatb ans;
-    if(m)
-    {
-        int q=m/Blen,r=m%Blen;
-        ans.NUM=sum.getview();
-        ans.NUM.mul2pow(r);
-        ans.EXP=sum.ZERO+sum.EXP+q;
-        ans.setvalidlength(l);
-    }
-    else{ans=sum;}
-    if(flag){ans=mathb::getpi(l)/floatb(2,l)-ans;if(l>1&&ans.EXP+ans.validlength()<1){l--;}}
-    if(x.NUM.sign<0){ans.NUM.sign=-1;}
-    ans.setvalidlength(--l);
-    return ans;
+	else { b = a; }
+	b.NUM.sign = 1;
+	integer::view  bview = b.getview();
+	int lb = bview.len, bexp = b.ZERO + b.EXP;
+	int need = l + 2;
+	floatb ans(1, need);
+	int gap = 2, nextlb;
+	do
+	{
+		floatb h;
+		nextlb = std::max(lb - 1 - gap, 0);
+		h.NUM = integer::view(bview.ptr, nextlb, lb - 1, bview.sign);
+		if (h.NUM.num.back())
+		{
+			h.EXP = bexp + nextlb;
+			if (h.validlength() + h.EXP < -need - 1) { break; }
+			h.setvalidlength(need);
+			ans = ans.multiply(exp_bst(h, -need - 1, need), need);
+		}
+		gap <<= 1;
+	} while (lb = nextlb);
+	for (int i = 0; i < m; i++) { ans = ans.multiply(ans, need); }
+	if (a.NUM.sign < 0) { ans = floatb(1, l + 1).divide(ans, l + 1); }
+	ans.setvalidlength(l);
+	return ans;
 }
-floatb mathb::sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool odd)
+floatb mathb::atan_m_divm(const floatb& m4, const floatb& m2, int n, int need, bool odd)//atan(m)/m
 {
-    std::vector<mathb::bst>l;
-    floatb h=x4.from(2),u,v;
-    for(ll j=0;;j++)
-    {
-        mathb::bst now;
-		now.pflag=j;
-        if(odd)
-        {
-            now.p=j?x4:x2;
-            now.q.NUM=j?integer((4*j+3)*(4*j+2))*integer((4*j+1)*(4*j)):integer(6);
-        }
-        else
-        {
-            now.p=j?x4:floatb(1,need);
-            now.q.NUM=j?integer((4*j+1)*(4*j))*integer((4*j-1)*(4*j-2)):integer(1);
-        }
-        if(j)
-        {
-            u=u.multiply(h,2);
-            v=v.multiply(now.q.from(2),2);
-        }
-        else
-        {
-            u=now.p.from(2);
-            v=now.q.from(2);
-        }
-        now.need=u.EXP-v.EXP-endexp;
-        if(now.need<1){break;}
-        now.p.setvalidlength(need);
-        now.q.setvalidlength(need);
-        now.t=now.p;
-        l.push_back(now);
-    }
-    if(l.empty()){return floatb(0,(1<<30));}
-    mathb::samesign_sum(l,need);
-    return l.back().t/l.back().q;
+	std::vector<mathb::bst>l;
+	double f = -m2.getlog() / logBase;
+	for (ll j = 0; j < n; j++)
+	{
+		mathb::bst now;
+		now.pflag = j;
+		if (odd)
+		{
+			//now.p=j?m4.multiply(floatb(4*j-1,need),need):m2;
+			now.p = j ? m4 : m2;
+			now.pextra = floatb(j ? 4 * j - 1 : 1, need);
+			now.q.NUM = j ? 4 * j + 3 : 3;
+			now.need = std::max((int)(need - (2 * j + 1) * f), 1);
+		}
+		else
+		{
+			//now.p=j?m4.multiply(floatb(4*j-3,need),need):floatb(1,need);
+			now.p = j ? m4 : floatb(1, need);
+			now.pextra = floatb(j ? 4 * j - 3 : 1, need);
+			now.q.NUM = j ? 4 * j + 1 : 1;
+			now.need = std::max((int)(need - (2 * j) * f), 1);
+		}
+		now.t = now.p.multiply(now.pextra, need);
+		now.q.setvalidlength(need);
+		l.push_back(now);
+	}
+	mathb::samesign_sum(l, need);
+	return l.back().t / l.back().q;
 }
-floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//l>0则为结果接近1时maxlen语义,l<0尝试误差Base^l(l被钳制到a.exp)
+floatb mathb::atan_usebs(const floatb& x)
+{
+	bool flag = x.absbigger(integer(1), 0);
+	floatb a;
+	int l = x.validlength();
+	if (flag)
+	{
+		l = std::min(floatb::fblen, x.EXP + 2 * l + 1);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
+		a = floatb(1, l).divide(x, l);
+	}
+	else { a = x; }
+	a.NUM.sign = 1;
+	int m = 0;
+	a.setvalidlength(++l);
+	while (a.getlog() > -logBase * 0.5)
+	{
+		m++;
+		floatb one(1, l + 3);
+		floatb b = a.multiply(a, l) + one;
+		a = a.divide(b.calroot(2, l) + one, l);
+	}
+	int endexp = a.EXP - 1;
+	int gap = endexp > -50 ? 100 : 2, highexp;
+	floatb sum(0, 3 - endexp);
+	while (a.NUM.num.back() && (highexp = a.EXP + a.validlength()) > endexp)
+	{
+		integer::view aview = a.getview();
+		floatb b;
+		int bstart = std::max(aview.len - gap, 0);
+		b.NUM = integer::view(aview.ptr, bstart, aview.len - 1, aview.sign);
+		b.EXP = a.EXP + a.ZERO + bstart;
+		int need = highexp - endexp + 1;
+		b.setvalidlength(need);
+		int term = logBase * need / (-b.getlog() * 4) + 1;
+		floatb m2 = b * b, m4 = m2 * m2;
+		sum = sum + (atan_m_divm(m4, m2, term, need, 0) - atan_m_divm(m4, m2, term, need, 1)) * b;
+		if (!bstart) { break; }
+		a = floatb(a - b) / (floatb(1, 3 - endexp) + a * b);
+		gap <<= 1;
+	}
+	floatb ans;
+	if (m)
+	{
+		int q = m / Blen, r = m % Blen;
+		ans.NUM = sum.getview();
+		ans.NUM.mul2pow(r);
+		ans.EXP = sum.ZERO + sum.EXP + q;
+		ans.setvalidlength(l);
+	}
+	else { ans = sum; }
+	if (flag) { ans = mathb::getpi(l) / floatb(2, l) - ans; if (l > 1 && ans.EXP + ans.validlength() < 1) { l--; } }
+	if (x.NUM.sign < 0) { ans.NUM.sign = -1; }
+	ans.setvalidlength(--l);
+	return ans;
+}
+floatb mathb::sinx_divx(const floatb& x4, const floatb& x2, int endexp, int need, bool odd)
+{
+	std::vector<mathb::bst>l;
+	floatb h = x4.from(2), u, v;
+	for (ll j = 0;; j++)
+	{
+		mathb::bst now;
+		now.pflag = j;
+		if (odd)
+		{
+			now.p = j ? x4 : x2;
+			now.q.NUM = j ? integer((4 * j + 3) * (4 * j + 2)) * integer((4 * j + 1) * (4 * j)) : integer(6);
+		}
+		else
+		{
+			now.p = j ? x4 : floatb(1, need);
+			now.q.NUM = j ? integer((4 * j + 1) * (4 * j)) * integer((4 * j - 1) * (4 * j - 2)) : integer(1);
+		}
+		if (j)
+		{
+			u = u.multiply(h, 2);
+			v = v.multiply(now.q.from(2), 2);
+		}
+		else
+		{
+			u = now.p.from(2);
+			v = now.q.from(2);
+		}
+		now.need = u.EXP - v.EXP - endexp;
+		if (now.need < 1) { break; }
+		now.p.setvalidlength(need);
+		now.q.setvalidlength(need);
+		now.t = now.p;
+		l.push_back(now);
+	}
+	if (l.empty()) { return floatb(0, (1 << 30)); }
+	mathb::samesign_sum(l, need);
+	return l.back().t / l.back().q;
+}
+floatb mathb::sincos_usebs(const floatb& x, bool returnsin, int l, floatb* another)//l>0则为结果接近1时maxlen语义,l<0尝试误差Base^l(l被钳制到a.exp)
 //a先规约到+-pi/4,再/2到很小,a误差a.exp级别
 //sin,cos误差a.exp级别,cosa当a->0精度扩展,但是保守到a.exp级别
 //s0<-c0s1+s0c1,c0<-c0c1-s0s1
 //s1,c1的最低有效级别为endexp,这样更新误差传递合法(因s,c<1)
 //s1量级u=b.exp+b.validlength,sneed=u-endexp;
 {
-    floatb a;
-    int  h=mathb::mod_pidiv2(x,a);
+	floatb a;
+	int  h = mathb::mod_pidiv2(x, a);
 	int  g;//x的象限0,1,2,3
-	if(a.NUM.sign<0){g=(h+3)&3;}
-	else{g=h;}
-	int ssign=g<2?1:-1;//sinx的符号
-	int csign=(g==0||g==3)?1:-1;
-	bool change=h&1;
-	bool returns0=(returnsin!=change);//返回sina
-	if(l>0)
+	if (a.NUM.sign < 0) { g = (h + 3) & 3; }
+	else { g = h; }
+	int ssign = g < 2 ? 1 : -1;//sinx的符号
+	int csign = (g == 0 || g == 3) ? 1 : -1;
+	bool change = h & 1;
+	bool returns0 = (returnsin != change);//返回sina
+	if (l > 0)
 	{
-		if(another){std::fputs("sincos", stdout);exit(0);}
-		if(returns0){l=a.EXP;}
-		else{l=-l;}//此时限制长度,因归一化到pi/4所以此时接近1
+		if (another) { std::fputs("sincos", stdout); exit(0); }
+		if (returns0) { l = a.EXP; }
+		else { l = -l; }//此时限制长度,因归一化到pi/4所以此时接近1
 	}
-	if(l<a.EXP){l=a.EXP;}
-	else{a.clear(l-1);}
-	if((a.validlength()+a.EXP)*2<l-10)
+	if (l < a.EXP) { l = a.EXP; }
+	else { a.clear(l - 1); }
+	if ((a.validlength() + a.EXP) * 2 < l - 10)
 	{
-		floatb s0=std::move(a),c0=floatb(1,-a.EXP);
-		if(change){std::swap(s0,c0);}
-		s0.clear(l),c0.clear(l);
-		s0.NUM.sign=ssign,c0.NUM.sign=csign;
-		if(returnsin){if(another){*another=std::move(c0);}return s0;}
-		else{if(another){*another=std::move(s0);}return c0;}
+		floatb s0 = std::move(a), c0 = floatb(1, -a.EXP);
+		if (change) { std::swap(s0, c0); }
+		s0.clear(l), c0.clear(l);
+		s0.NUM.sign = ssign, c0.NUM.sign = csign;
+		if (returnsin) { if (another) { *another = std::move(c0); }return s0; }
+		else { if (another) { *another = std::move(s0); }return c0; }
 	}
-    int m=(a.getlog()+logBase*0.5)/log(2);
-    if(m>0)
-    {
-        int q=m/Blen,r=m%Blen;
-        if(r){r-=Blen;q++;}
-        a.NUM.mul2pow(-r);
-        a.EXP-=q;
-    }
-    a.NUM.sign=1;
-    int endexp=l-3;
-    integer::view aview=a.getview();
-    floatb s0(0,3-endexp),c0(1,3-endexp);
-    int gap=l>-50?100:2,lb=aview.len,nextlb,bexp=a.EXP+a.ZERO;
-	bool both=another&&m<=0;
-    do
-    {
-        floatb b;
-        nextlb=std::max(lb-1-gap,0);
-        b.NUM=integer::view(aview.ptr,nextlb,lb-1,aview.sign);
-        if(b.NUM.num.back())
-        {
-            b.EXP=bexp+nextlb;
-            int sneed=b.EXP+b.validlength()-endexp+1;
-			if(sneed<1){break;}
+	int m = (a.getlog() + logBase * 0.5) / log(2);
+	if (m > 0)
+	{
+		int q = m / Blen, r = m % Blen;
+		if (r) { r -= Blen; q++; }
+		a.NUM.mul2pow(-r);
+		a.EXP -= q;
+	}
+	a.NUM.sign = 1;
+	int endexp = l - 3;
+	integer::view aview = a.getview();
+	floatb s0(0, 3 - endexp), c0(1, 3 - endexp);
+	int gap = l > -50 ? 100 : 2, lb = aview.len, nextlb, bexp = a.EXP + a.ZERO;
+	bool both = another && m <= 0;
+	do
+	{
+		floatb b;
+		nextlb = std::max(lb - 1 - gap, 0);
+		b.NUM = integer::view(aview.ptr, nextlb, lb - 1, aview.sign);
+		if (b.NUM.num.back())
+		{
+			b.EXP = bexp + nextlb;
+			int sneed = b.EXP + b.validlength() - endexp + 1;
+			if (sneed < 1) { break; }
 			b.setvalidlength(sneed);
-            floatb b2=b*b,b4=b2*b2;
-            floatb s1=(sinx_divx(b4,b2,endexp,sneed,0)-sinx_divx(b4,b2,endexp,sneed,1))*b;
-            floatb c1;
-			if((s1.EXP+s1.validlength())*2<endexp-5){c1=floatb(1,3-endexp);}
+			floatb b2 = b * b, b4 = b2 * b2;
+			floatb s1 = (sinx_divx(b4, b2, endexp, sneed, 0) - sinx_divx(b4, b2, endexp, sneed, 1)) * b;
+			floatb c1;
+			if ((s1.EXP + s1.validlength()) * 2 < endexp - 5) { c1 = floatb(1, 3 - endexp); }
 			else
 			{
-				c1=floatb(floatb(1,1<<30)-s1*s1).calroot(2,3-endexp);
+				c1 = floatb(floatb(1, 1 << 30) - s1 * s1).calroot(2, 3 - endexp);
 			}
-            if(nextlb||both)
-            {
-                floatb o=(c0+s0)*(c1+s1),p=c0*c1,q=s0*s1;
-                c0=p-q,s0=o-p-q;
-            }
-			else if(returns0&&m<=0){s0=s0*c1+c0*s1;}
-            else{c0=c0*c1-s0*s1;}
-        }
-        gap<<=1;
-    }while(lb=nextlb);
+			if (nextlb || both)
+			{
+				floatb o = (c0 + s0) * (c1 + s1), p = c0 * c1, q = s0 * s1;
+				c0 = p - q, s0 = o - p - q;
+			}
+			else if (returns0 && m <= 0) { s0 = s0 * c1 + c0 * s1; }
+			else { c0 = c0 * c1 - s0 * s1; }
+		}
+		gap <<= 1;
+	} while (lb = nextlb);
 	//s0=sina,c0=cosa
-	if(both)
+	if (both)
 	{
-		if(change){std::swap(s0,c0);}//s0=sinx,c0=cosx
-		s0.clear(l),c0.clear(l);
-		s0.NUM.sign=ssign,c0.NUM.sign=csign;
-		if(returnsin){*another=std::move(c0);return s0;}
-		else{*another=std::move(s0);return c0;}
+		if (change) { std::swap(s0, c0); }//s0=sinx,c0=cosx
+		s0.clear(l), c0.clear(l);
+		s0.NUM.sign = ssign, c0.NUM.sign = csign;
+		if (returnsin) { *another = std::move(c0); return s0; }
+		else { *another = std::move(s0); return c0; }
 	}
-	if(returns0&&m<=0)
+	if (returns0 && m <= 0)
 	{
 		s0.clear(l);
-		s0.NUM.sign=change?csign:ssign;
+		s0.NUM.sign = change ? csign : ssign;
 		return s0;
 	}
-    for(int i=0;i<m;i++)
-    {
-        floatb b=c0*c0;
-        b.NUM.mul2pow(1);
-        c0=b-floatb(1,1<<30);
-    }
-	if(returns0||another)
+	for (int i = 0; i < m; i++)
 	{
-		if((c0.EXP+c0.validlength())*2<endexp-5){s0=floatb(1,3-endexp);}
+		floatb b = c0 * c0;
+		b.NUM.mul2pow(1);
+		c0 = b - floatb(1, 1 << 30);
+	}
+	if (returns0 || another)
+	{
+		if ((c0.EXP + c0.validlength()) * 2 < endexp - 5) { s0 = floatb(1, 3 - endexp); }
 		else
 		{
-			floatb h=floatb(1,1<<30)-c0*c0;
-			s0=h.calroot(2,(h.validlength()+h.EXP)/2-endexp);
+			floatb h = floatb(1, 1 << 30) - c0 * c0;
+			s0 = h.calroot(2, (h.validlength() + h.EXP) / 2 - endexp);
 		}
 	}
-	s0.clear(l),c0.clear(l);
-	s0.NUM.sign=change?csign:ssign;
-	c0.NUM.sign=change?ssign:csign;
-	if(returns0)
+	s0.clear(l), c0.clear(l);
+	s0.NUM.sign = change ? csign : ssign;
+	c0.NUM.sign = change ? ssign : csign;
+	if (returns0)
 	{
-		if(another){*another=std::move(c0);}
+		if (another) { *another = std::move(c0); }
 		return s0;
 	}
-	if(another){*another=std::move(s0);}
+	if (another) { *another = std::move(s0); }
 	return c0;
 }
-floatb fln(const floatb&a){return mathb::ln_useagm(a);}
-floatb fexp(const floatb&a){return mathb::exp_usebs(a);}
-floatb fatan(const floatb&a){return mathb::atan_usebs(a);}
-floatb fsin(const floatb&a){return mathb::sincos_usebs(a,1,floatb::fblen);}
-floatb fcos(const floatb&a){return mathb::sincos_usebs(a,0,floatb::fblen);}
-floatb ftan(const floatb&a)
+floatb fln(const floatb& a) { return mathb::ln_useagm(a); }
+floatb fexp(const floatb& a) { return mathb::exp_usebs(a); }
+floatb fatan(const floatb& a) { return mathb::atan_usebs(a); }
+floatb fsin(const floatb& a) { return mathb::sincos_usebs(a, 1, floatb::fblen); }
+floatb fcos(const floatb& a) { return mathb::sincos_usebs(a, 0, floatb::fblen); }
+floatb ftan(const floatb& a)
 {
-	floatb c,s=mathb::sincos_usebs(a,1,-(1<<30),&c);
-	return s.divide(c,1<<30);
+	floatb c, s = mathb::sincos_usebs(a, 1, -(1 << 30), &c);
+	return s.divide(c, 1 << 30);
 }
 #endif
