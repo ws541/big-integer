@@ -40,7 +40,7 @@ const int log2lenmax = 20, lenmax = 1 << log2lenmax, halflen = lenmax >> 1, e8 =
 //你可以调小log2lenmax,会初始表小一点,慢一倍左右(更早进入nttmul分支),但是不能大于20
 //log2lenmax =13足以胜任10,000,000!任务(48s,如果是默认20要19s)
 constexpr int Blen = 28, Base = 1 << Blen, Bmask = Base - 1, Flen = Blen >> 1, Fmask = (1 << Flen) - 1;
-const double fftpi=3.1415926535897932384626433832795,logBase=log(Base);
+const double fftpi = 3.1415926535897932384626433832795, logBase = log(Base);
 struct c2
 {
 private:
@@ -63,7 +63,7 @@ public:
     c2(const cd& x, const cd& y) { r.a = real(x), i.a = imag(x), r.b = real(y), i.b = imag(y); }
     c2 operator+(const c2& t) { return c2(r + t.r, i + t.i); }
     c2 operator-(const c2& t) { return c2(r - t.r, i - t.i); }
-    c2 mul(const double&t) { return c2(r * t, i * t); }
+    c2 mul(const double& t) { return c2(r * t, i * t); }
     c2 mul(const c2& t) { return c2(r * t.r - i * t.i, i * t.r + r * t.i); }
     c2 mulconj(const c2& t) { return c2(r * t.r + i * t.i, i * t.r - r * t.i); }
     void swapabconj()
@@ -101,9 +101,9 @@ void middle(c2* xx, c2* yy, int n4);
 constexpr ull dot4(const int* a, const int* b)
 {
     return (ull)a[0] * b[0]
-               + (ull)a[1] * b[-1]
-               + (ull)a[2] * b[-2]
-               + (ull)a[3] * b[-3];
+        + (ull)a[1] * b[-1]
+        + (ull)a[2] * b[-2]
+        + (ull)a[3] * b[-3];
 }
 
 // ---- 小整数内存池 allocator（非线程安全，与 integerb 本身一致）----
@@ -129,7 +129,7 @@ public:
         const int* ptr;
         int len;
         int sign;
-        view(){sign=-1;}//千万不要改1,否则lastview状态错误,fft会出现诡异情况
+        view() { sign = -1; }//千万不要改1,否则lastview状态错误,fft会出现诡异情况
         view(const integer& x) { ptr = x.num.data(), len = x.num.size(), sign = x.sign; }
         view(const int* a, int start, int end, int s) {
             while (end > start && a[end] == 0) { end--; }
@@ -146,30 +146,30 @@ public:
     };
 private:
     static view lastview;
-    static double*lasty;
-    static integer multiply(const int* a, int la, const int* b, int lb, int sign,int i=0,int iend=1<<30);
-    static void square(const int* a, int la,integer&c,int i=0,int iend=1<<30);
+    static double* lasty;
+    static integer multiply(const int* a, int la, const int* b, int lb, int sign, int i = 0, int iend = 1 << 30);
+    static void square(const int* a, int la, integer& c, int i = 0, int iend = 1 << 30);
     template <bool WantQ>
     void quotient(const view& a, const view& b, integer& now);
-    static void div_short(int*anum, int alen, const int*bnum, int blen, integer&q, int qstart);
-    static void div_4n_2n(int*anum, int alen, const int*bnum, int blen, integer&q, int qstart);
-    static bool qlen_overflow(int*anum, int alen, const int*bnum, int blen, integer&q, int qstart);
-    static void div_3n_2n(int*anum, int alen, const int*bnum, int blen, integer&q, int qstart);
-    static void transform2_fermat(int*a, int*b, int m);
-    static void neg_fermat(int*a, int*out, int m);
-    static void mulBasepowmod_fermat(int*a, int q, int r, int m, int*tmp);
-    static void mod_fermat(int*in, int*out, int m, int lb);
-    static void ntt_dfs(int*x, int mlog2, int lenlog2, int*tmp);
-    static void intt_dfs(int*x, int mlog2, int lenlog2, int*tmp);
-    static void invlen_fermat(int*x, int mlog2, int lenlog2, int*tmp);
-    static int*mk(const view&a, int k, int m, int len);
-    static cd Wi(int i, int&index, int&ilog2, int mlog2);
-    static void b14rrii(int*l, int mlog2, c2*xx);
+    static void div_short(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart);
+    static void div_4n_2n(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart);
+    static bool qlen_overflow(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart);
+    static void div_3n_2n(int* anum, int alen, const int* bnum, int blen, integer& q, int qstart);
+    static void transform2_fermat(int* a, int* b, int m);
+    static void neg_fermat(int* a, int* out, int m);
+    static void mulBasepowmod_fermat(int* a, int q, int r, int m, int* tmp);
+    static void mod_fermat(int* in, int* out, int m, int lb);
+    static void ntt_dfs(int* x, int mlog2, int lenlog2, int* tmp);
+    static void intt_dfs(int* x, int mlog2, int lenlog2, int* tmp);
+    static void invlen_fermat(int* x, int mlog2, int lenlog2, int* tmp);
+    static int* mk(const view& a, int k, int m, int len);
+    static cd Wi(int i, int& index, int& ilog2, int mlog2);
+    static void b14rrii(int* l, int mlog2, c2* xx);
     static double* b14rrii(const view& a, int n);
     static void trycatch();//危险
     static void endcatch();
-    static integer sqrtsmall(const integer::view&n,integer&res,bool needres);
-    static integer sqrtdc(const integer::view&n,integer&res,bool needres);
+    static integer sqrtsmall(const integer::view& n, integer& res, bool needres);
+    static integer sqrtdc(const integer::view& n, integer& res, bool needres);
 public:
     int sign = 1;
     std::vector<int, intpool_alloc> num;
@@ -185,7 +185,7 @@ public:
     void get();
     ll toll() const;
     double getlog() const;
-    std::string tostring(int m = 0,int floatbe8=0) const;
+    std::string tostring(int m = 0, int floatbe8 = 0) const;
     void print(bool stdendl = 1, int m = 5) const;
     bool absbigger(const view& that, bool equal) const;
     integer operator-() const;
@@ -196,21 +196,21 @@ public:
     integer operator%(const integer& that) const;
     void operator%=(const integer& that);
     void shiftadd(const view& b, int i);
-    static int abssub(int* a, int la, const int* b, int lb,int bshift=0);
+    static int abssub(int* a, int la, const int* b, int lb, int bshift = 0);
     template <bool WantQ>
     static integer div_native(const view& a, const view& b, integer& r);
     static integer addorsub(const int* a, int la, int asign, const int* b, int lb, int bsign, bool isadd);
-    static integer karamul(view a, view b,int i=0,int iend=1<<30);
+    static integer karamul(view a, view b, int i = 0, int iend = 1 << 30);
     static integer shiftmul(const view& a, const view& b, int need, int& offset);
-    static integer fftmul(const view&a,const view&b);
+    static integer fftmul(const view& a, const view& b);
     static integer nttmul(const view& a, const view& b);
     static integer reciprocal(const view& n, int l);
     integer isqrt(bool floor = 1) const;
-    integer root(int m, bool floor = 1,int zero=0) const;
+    integer root(int m, bool floor = 1, int zero = 0) const;
     static integer shiftpow(const integer& x, int n, int need, int& b);
-    static integer div_newton(const view& a, const view& b, integer& r,int bzero=0,bool eps=0);
+    static integer div_newton(const view& a, const view& b, integer& r, int bzero = 0, bool eps = 0);
     static integer div_bz(const view& a, const view& b, integer& r);
-    static integer divide(const view& a, const view& b, integer& r,bool wantq=1);
+    static integer divide(const view& a, const view& b, integer& r, bool wantq = 1);
     integer mod_positive(const integer& b) const;
     int ctz() const;
     void mod2pow(int n);
@@ -232,29 +232,29 @@ integer C(int e, int s);
 void gcdshift(integer& x, integer& y, const integer& q);
 void gcdshift1(integer& x, integer& y, const integer& A, const integer& B, const integer& C, const integer& D);
 void gcdshift2(integer& a, integer& b, integer& c, integer& d,
-               const integer& A, const integer& B, const integer& C, const integer& D);
-void gcdshift1_inplace(integer&x, integer&y, ll A, ll B, ll C, ll D);
-void gcdshift3(integer&x,integer&xn,int m);
-void gethigh(integer&x, integer&y, ll&xh, ll&yh);
+    const integer& A, const integer& B, const integer& C, const integer& D);
+void gcdshift1_inplace(integer& x, integer& y, ll A, ll B, ll C, ll D);
+void gcdshift3(integer& x, integer& xn, int m);
+void gethigh(integer& x, integer& y, ll& xh, ll& yh);
 bool lehmer(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d);
 int jacobi(const integer& a, const integer& b);
-template <bool flag=1>
+template <bool flag = 1>
 void hgcd(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d);
 integer gcd(const integer& m, const integer& n);
 integer euclid(const integer& m, const integer& n, integer& a, integer& c);
 integer inv(const integer& a, const integer& p);
-integer invbasepower(const integer&a,int m);
+integer invbasepower(const integer& a, int m);
 class mont
 {
 private:
     integer a, b;
     int m;
     integer::view fastmod(const integer& x);
-    static bool karamulchoosemultiply(integer::view a,integer::view b);
+    static bool karamulchoosemultiply(integer::view a, integer::view b);
 public:
     integer f, p;
     mont() {}
-    void init();  
+    void init();
     integer out(const integer& x);
     integer in(const integer& x);
     integer add(const integer& u, const integer& v);
@@ -297,20 +297,20 @@ bool lucas(const integer& x);
 bool isprime(const integer& x);
 integer shanks_sqrt(const integer& a, const integer& p);
 int inv_fsp(int q, int p);
-void qsinit(integer&d, const integer&n, std::vector<int>&prime, std::vector<int>&root, std::vector<uc>&logp, uc&bound, mont&q, int&m);
-bool qsgeta(std::vector<int>& index, std::vector<int>& prime, std::vector<int>&inva,
-            std::vector<int>&root, int&start, int&gap, std::vector<integer>&crtbase, integer&a, integer&d, integer&b);
-bool qsgetb(int&cnt, std::vector<int>& index, std::vector<integer>&crtbase, integer&a, integer&b);
-void qsseive(std::vector<int>&root, std::vector<int>&inva, std::vector<int>&prime, std::vector<uc>&logp, std::vector<uc>&pos, std::vector<uc>&neg, integer&b, int m);
+void qsinit(integer& d, const integer& n, std::vector<int>& prime, std::vector<int>& root, std::vector<uc>& logp, uc& bound, mont& q, int& m);
+bool qsgeta(std::vector<int>& index, std::vector<int>& prime, std::vector<int>& inva,
+    std::vector<int>& root, int& start, int& gap, std::vector<integer>& crtbase, integer& a, integer& d, integer& b);
+bool qsgetb(int& cnt, std::vector<int>& index, std::vector<integer>& crtbase, integer& a, integer& b);
+void qsseive(std::vector<int>& root, std::vector<int>& inva, std::vector<int>& prime, std::vector<uc>& logp, std::vector<uc>& pos, std::vector<uc>& neg, integer& b, int m);
 integer factor(const integer& n, bool& pollard);
 integer primepow(const integer& x);
 integer euler(const integer& x, std::vector<integer>* l = 0, bool p = 1);
-integer euler_(const integer&n,std::vector<integer>&l0);
+integer euler_(const integer& n, std::vector<integer>& l0);
 int mobius(const integer& x, bool p = 1);
-int primeroot(const integer& p, const std::vector<integer>*k0 = 0);
-integer order(const integer&a, const integer&n, integer phi, const std::vector<integer>&l0);
+int primeroot(const integer& p, const std::vector<integer>* k0 = 0);
+integer order(const integer& a, const integer& n, integer phi, const std::vector<integer>& l0);
 pairs fib(int n);
-integer ax_by_pp(const integer&a,const integer&x,const integer&b,const integer&y,std::vector<ll>&ans,const integer&pp);
+integer ax_by_pp(const integer& a, const integer& x, const integer& b, const integer& y, std::vector<ll>& ans, const integer& pp);
 class indexcalculus
 {
 private:
@@ -319,7 +319,7 @@ private:
     std::vector<uc>logp;
     int m;
     uc bound;
-    bool smooth(integer tmp, std::vector<int>&right);
+    bool smooth(integer tmp, std::vector<int>& right);
     void prepare();
 public:
     int pr;
@@ -327,22 +327,21 @@ public:
     std::vector<int>prime;
     mont q;
     indexcalculus() {};
-    indexcalculus(const integer& p0, int r0, const integer&cutoff = 1);
+    indexcalculus(const integer& p0, int r0, const integer& cutoff = 1);
     void init(int r0);
     integer dlogr(const integer& x);
 };
 class dlsolver
 {
 private:
-    std::vector<integer>k;
     std::vector<ll>l;
     indexcalculus ic;
-    ll bsgs(const integer&a, const integer&b, int m);
-    integer hellman(const integer&a, const integer&b);
+    ll bsgs(const integer& a, const integer& b, int m);
+    integer hellman(const integer& a, const integer& b);
+    integer ord(const integer& a, std::vector<ll>* s = 0);
 public:
     dlsolver(integer p);
-    integer ord(const integer&a, std::vector<ll>*s = 0);
-    integer dlogp(const integer&a, const integer&b);
+    integer dlogp(const integer& a, const integer& b);
 };
 #endif
 #if fudian>0
@@ -350,10 +349,10 @@ class floatb//(num.size-1~num.low,zero个0)*Base^exp,规范foldzero格式
 {
 private:
     static integer floatbtmp;
-    static void quotient(const integer::view& a, const integer::view& b,int l,int azero,int  bzero,integer& ans);
-    static  integer div_native(const integer::view& a, const integer::view& b,int l,int azero,int  bzero);
-    static integer divide_core(const integer::view& a, const integer::view& b,int l,int azero,int  bzero);
-    static integer stringtob28(const std::string&s,int&e1);
+    static void quotient(const integer::view& a, const integer::view& b, int l, int azero, int  bzero, integer& ans);
+    static  integer div_native(const integer::view& a, const integer::view& b, int l, int azero, int  bzero);
+    static integer divide_core(const integer::view& a, const integer::view& b, int l, int azero, int  bzero);
+    static integer stringtob28(const std::string& s, int& e1);
 public:
     class expr
     {
@@ -372,7 +371,7 @@ public:
         expr* r = 0;
     public:
         expr() {}
-        enum optype { LEAF, ADD, SUB, MUL, DIV, ROOT, POW} op;
+        enum optype { LEAF, ADD, SUB, MUL, DIV, ROOT, POW } op;
         infomation info;
         const floatb* leaf = 0;
         int extra;
@@ -383,7 +382,7 @@ public:
         expr operator/(const expr& b) const;
         operator floatb();
     };
-    #define fb(x) floatb::expr(floatb(#x))
+#define fb(x) floatb::expr(floatb(#x))
     //floatb a=fb(34.56)*(fb(47.38)+fb(2.3))+froot(fb(3.7e456),99)+fb(34.557e123);
     //1.这里搭了一颗树,必须立即用floatb接收从而触发树从顶部释放,否则不仅树没释放,节点也悬空
     //2.精度传导对a*(b-c)对于b=c采用b-c=base^(min(b.exp,c.exp))理解
@@ -392,38 +391,38 @@ public:
     integer NUM;
     int EXP = 0;
     int LOW = 0;
-    int  ZERO=0;
+    int  ZERO = 0;
     floatb() {}
-    floatb(const integer& a):NUM(a){foldzero();}
-    floatb(const integer& a, int validlen) : NUM(a){setvalidlength(validlen);}
-    floatb(const std::string&s);
+    floatb(const integer& a) :NUM(a) { foldzero(); }
+    floatb(const integer& a, int validlen) : NUM(a) { setvalidlength(validlen); }
+    floatb(const std::string& s);
     floatb(const floatb&) = default;
     floatb(floatb&&) noexcept = default;
     integer::view getview() const;
-    integer::view leftshiftview(int&zero,int leftshift) const;
-    integer::view clearview(int&zero,int&exp,int l) const;
-    std::string tostring(int m =0) const;
+    integer::view leftshiftview(int& zero, int leftshift) const;
+    integer::view clearview(int& zero, int& exp, int l) const;
+    std::string tostring(int m = 0) const;
     floatb from(int validlen)const;
-    void print(bool stdendl=1, int m=5) const;
+    void print(bool stdendl = 1, int m = 5) const;
     void get();
-    double getlog() const;    
-    int validlength() const;     
-    void setvalidlength(int l);   
+    double getlog() const;
+    int validlength() const;
+    void setvalidlength(int l);
     void foldzero();
     void clear(int lowexp);
-    floatb& operator=(const floatb& other);   
+    floatb& operator=(const floatb& other);
     floatb& operator=(floatb&&) noexcept = default;
-    static floatb addorsub(const floatb& a, const floatb& b, bool add,int l);
-    floatb divide(const floatb& b,int l) const;
-    integer intdiv(const floatb&b,floatb&r,bool wantq=1)const;
-    floatb multiply(const floatb& b,int l) const;
-    floatb calpower(int n,int l)const;
-    floatb calroot(int n,int l)const;
-    bool absbigger(const floatb&b,bool equal)const;
-     expr operator+(const expr& b) const;  
-    expr operator-(const expr& b) const;   
-    expr operator*(const expr& b) const;  
-    expr operator/(const expr& b) const; 
+    static floatb addorsub(const floatb& a, const floatb& b, bool add, int l);
+    floatb divide(const floatb& b, int l) const;
+    integer intdiv(const floatb& b, floatb& r, bool wantq = 1)const;
+    floatb multiply(const floatb& b, int l) const;
+    floatb calpower(int n, int l)const;
+    floatb calroot(int n, int l)const;
+    bool absbigger(const floatb& b, bool equal)const;
+    expr operator+(const expr& b) const;
+    expr operator-(const expr& b) const;
+    expr operator*(const expr& b) const;
+    expr operator/(const expr& b) const;
 };
 floatb::expr fpow(const floatb& a, int n);
 floatb::expr froot(const floatb& a, int n);
@@ -432,40 +431,40 @@ floatb::expr froot(const floatb& a, int n);
 class mathb
 {
 private:
-static floatb chudnovsky(int n,int need,bool pos);
-static floatb atanh_1divm_mulm(int m,int n,int need,bool odd);
-static  floatb atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool odd);
-static floatb exp_bst(const floatb&x,int endexp,int need);
-static floatb sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool odd);
-static floatb mathbpi,mathbln2;
+    static floatb chudnovsky(int n, int need, bool pos);
+    static floatb atanh_1divm_mulm(int m, int n, int need, bool odd);
+    static  floatb atan_m_divm(const floatb& m4, const floatb& m2, int n, int need, bool odd);
+    static floatb exp_bst(const floatb& x, int endexp, int need);
+    static floatb sinx_divx(const floatb& x4, const floatb& x2, int endexp, int need, bool odd);
+    static floatb mathbpi, mathbln2;
 public:
-static bool strict;
-//strict=1严格保证每次运算validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
-//但是由于以limb为单位ln和exp可能每次激进多扔掉1limb,导致累积起来丢失不可忽视
-//默认=0
-struct bst
-{
-    int need;
-    floatb  p,q,t,pextra;
-    bool pflag=0;
+    static bool strict;
+    //strict=1严格保证每次运算validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
+    //但是ln和exp可能每次激进多扔掉1limb,导致累积起来丢失不可忽视
+    //默认=0
+    struct bst
+    {
+        int need;
+        floatb  p, q, t, pextra;
+        bool pflag = 0;
+    };
+    static void samesign_sum(std::vector<bst>& l, int need);
+    static floatb getpi(int n);
+    static int samelimb(const floatb& a, const floatb& b);
+    static floatb agm(floatb a, floatb b, int l);
+    static floatb getln2(int n);
+    static int mod_pidiv2(floatb a, floatb& r);
+    static floatb ln_useagm(const floatb& a);
+    static floatb exp_usebs(const floatb& a);
+    static floatb atan_usebs(const floatb& x);
+    static floatb sincos_usebs(const floatb& x, bool returnsin, int l, floatb* another = 0);
 };
-static void samesign_sum(std::vector<bst>&l,int need);
-static floatb getpi(int n);
-static int samelimb(const floatb&a,const floatb&b);
-static floatb agm(floatb a,floatb b,int l);
-static floatb getln2(int n);
-static int mod_pidiv2(floatb a,floatb&r);
-static floatb ln_useagm(const floatb&a);
-static floatb exp_usebs(const floatb&a);
-static floatb atan_usebs(const floatb&x);
-static floatb sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another=0);
-};
-floatb fln(const floatb&a);
-floatb fexp(const floatb&a);
-floatb fatan(const floatb&a);
-floatb fsin(const floatb&a);
-floatb fcos(const floatb&a);
-floatb ftan(const floatb&a);
+floatb fln(const floatb& a);
+floatb fexp(const floatb& a);
+floatb fatan(const floatb& a);
+floatb fsin(const floatb& a);
+floatb fcos(const floatb& a);
+floatb ftan(const floatb& a);
 #endif
 #endif
 //g++ -O2 a.cpp -L. -lintegerb -I D:\mingw64download\mingw64\include -L D:\mingw64download\mingw64\lib -lgmp -lgmpxx -o a.exe
@@ -492,4 +491,6 @@ deepseekharness
     · power 避开 (n=0, p=1)
 9.(12-2)
     通过海量测试验证strict=1下validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
+10.(12-9)
+    修复dlop
 */
