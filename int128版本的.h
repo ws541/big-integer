@@ -32,7 +32,7 @@ g++ -O2 a.cpp -L. -lintegerb -o a.exe
 #include <cstdlib>
 #include <new>
 #include<iostream>
-#define shulun 0
+#define shulun 2
 #define fudian 2
 typedef long long ll;
 typedef unsigned long long ull;
@@ -341,14 +341,13 @@ public:
 class dlsolver
 {
 private:
-    std::vector<integer>k;
     std::vector<ll>l;
     indexcalculus ic;
     ll bsgs(const integer&a, const integer&b, int m);
     integer hellman(const integer&a, const integer&b);
+    integer ord(const integer&a, std::vector<ll>*s=0);
 public:
     dlsolver(integer p);
-    integer ord(const integer&a, std::vector<ll>*s = 0);
     integer dlogp(const integer&a, const integer&b);
 };
 #endif
