@@ -3617,6 +3617,7 @@ dlsolver::dlsolver(integer p)
 	}
 	else{small=1000000;}
 	ic.q.p=p;p.addsmall(-1);
+	std::vector<integer>k;
 	euler(p,&k);
 	for(auto&e:k)
 	{
@@ -3662,7 +3663,10 @@ integer dlsolver::dlogp(const integer&a,const integer&b)
 {
 	if(ic.q.pow_binary(ic.q.in(b),ord(a)).num!=ic.q.f.num){return -1;}
 	if(ic.prime.empty()){return hellman(a,b);}
-	integer ans=ic.dlogr(b)*inv(ic.dlogr(a),ic.pp)%ic.pp;
+	integer A=ic.dlogr(a),B=ic.dlogr(b),g=gcd(A,ic.pp);
+	integer r,q=integer::div_native<1>(B,g,r);
+	if(r.num.back()){return -1;}
+	integer ans=q*inv(A/g,ic.pp/g)%ic.pp;
 	if(!l.empty())
 	{
 		integer cutoff=(ic.q.p-1)/ic.pp;
