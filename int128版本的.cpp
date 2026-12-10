@@ -2939,7 +2939,7 @@ bool lucas(const integer& x)
 
 bool isprime(const integer& x)
 {
-	if (x.absbigger(integer(341550071728321), 1)) { return miller(x, { 2,3 }) && lucas(x); }
+	if (x.absbigger(integer(341550071728321LL), 1)) { return miller(x, { 2,3 }) && lucas(x); }
 	return miller(x);
 }
 
@@ -4295,11 +4295,13 @@ integer floatb::intdiv(const floatb&b,floatb&r,bool wantq)const
 
 floatb floatb::calpower(int n,int l)const
 {
-	floatb c=integer(NUM.num.back()?1:0);
+	bool notzero=NUM.num.back();
+	floatb c=integer(notzero);
+	if(!notzero){c.EXP=EXP*n;return c;}
 	int l0=validlength();
 	if(l>l0){l=l0;}
 	if(l<1){l=1;}
-	bool flag=!n||!NUM.num.back();
+	bool flag=!n;
 	c.setvalidlength(l+=(!flag));
 	if(flag){return c;}
 	floatb a=from(l);
@@ -4311,7 +4313,7 @@ floatb floatb::calpower(int n,int l)const
 		a = a.multiply(a,l);
 		if (n & 1) { ans = ans.multiply(a,l); }
 	}
-	if(neg){ans=c/ans;}
+	if(neg){ans=c.divide(ans);}
 	ans.setvalidlength(--l);
 	return ans;
 }
@@ -4319,12 +4321,14 @@ floatb floatb::calpower(int n,int l)const
 
 floatb floatb::calroot(int n,int l)const
 {
-	floatb c=integer(NUM.num.back()?1:0);
+	bool notzero=NUM.num.back();
+	floatb c=integer(notzero);
+	if(!notzero){c.EXP=EXP/n;return c;}
 	int l0=validlength();
 	if(l>l0){l=l0;}
 	if(l<1){l=1;}
 	c.setvalidlength(l);
-	if(!n||!NUM.num.back()){return c;}
+	if(!n){return c;}
 	floatb a;
 	if(n<0){a=c.divide(*this,l);n=-n;}
 	else{a=*this;}
@@ -4494,7 +4498,7 @@ floatb::expr fpow(const floatb& a, int n)
 {
     floatb::expr now;
     now.info.length = a.validlength();
-    now.info.lowexp = a.getlog() * n / logBase - now.info.length;
+    now.info.lowexp =a.NUM.num.back()?a.getlog() * n / logBase - now.info.length:a.EXP*n;
     now.leaf = &a;
     now.op = floatb::expr::optype::POW;
     now.extra = n;
@@ -4505,7 +4509,7 @@ floatb::expr froot(const floatb& a, int n)
 {
     floatb::expr now;
     now.info.length = a.validlength();
-    now.info.lowexp = a.getlog() / (n * logBase) - now.info.length;
+    now.info.lowexp =a.NUM.num.back()? a.getlog() / (n * logBase) - now.info.length:a.EXP/n;
     now.leaf = &a;
     now.op = floatb::expr::optype::ROOT;
     now.extra = n;
@@ -4544,7 +4548,7 @@ floatb mathb::chudnovsky(int n,int need,bool pos)
 		l.push_back(now);
 	}
 	samesign_sum(l,need);
-	return l.back().t/l.back().q;
+	return l.back().t.divide(l.back().q);
 }
 void mathb::samesign_sum(std::vector<bst>&l,int need)
 {
@@ -4579,7 +4583,7 @@ void mathb::samesign_sum(std::vector<bst>&l,int need)
 			}
 			else{now.p=bst::ptr_t(new floatb(),true);}
 			now.q=left.q.multiply(right.q,now.need);now.q.setvalidlength(need);
-			now.t=left.t.multiply(right.q,now.need)+right.t.multiply(extra?left.p->multiply(left.pextra,now.need):*left.p,now.need);now.t.setvalidlength(need);
+			now.t=floatb::addorsub(left.t.multiply(right.q,now.need),right.t.multiply(extra?left.p->multiply(left.pextra,now.need):*left.p,now.need),1);now.t.setvalidlength(need);
 			nextl.push_back(std::move(now));
 			bst l,r;
 			std::swap(l,left);
@@ -4623,7 +4627,7 @@ int mathb::samelimb(const floatb&a,const floatb&b)
 		edge|=aback==Bmask&&bback==1;
 	}
 	if(fail&&!edge){return 0;}
-	floatb c=b-a;
+	floatb c=floatb::addorsub(b,a,0);
 	int cnt=-c.validlength()+(!c.NUM.num.back());
 	if(a.EXP<b.EXP)
 	{
@@ -4650,20 +4654,20 @@ floatb mathb::agm(floatb a,floatb b,int l)
             int n=need/(2*good);
             if(!n)
             {
-                a=(a+b)/two;break;
+                a=floatb::addorsub(a,b,1).divide(two);break;
             }
-            floatb z=(a-b)/(a+b),h(16384,need+1),z2=z*z,z4;
-            h=h-floatb(4096,need+1)*z2;
-            if(n>1){h=h-floatb(1280,need+1)*(z4=z2*z2);}
-            if(n>2){h=h-floatb(704,need+1)*(z4*z2);}
-            if(n>3){h=h-floatb(469,need+1)*(z4*z4);}
+            floatb z=floatb::addorsub(a,b,0).divide(floatb::addorsub(a,b,1)),h(16384,need+1),z2=z.multiply(z),z4;
+            h=floatb::addorsub(h,floatb(4096,need+1).multiply(z2),0);
+            if(n>1){z4=z2.multiply(z2);h=floatb::addorsub(h,floatb(1280,need+1).multiply(z4),0);}
+            if(n>2){h=floatb::addorsub(h,floatb(704,need+1).multiply(z4.multiply(z2)),0);}
+            if(n>3){h=floatb::addorsub(h,floatb(469,need+1).multiply(z4.multiply(z4)),0);}
             floatb tmp;tmp.NUM=h.NUM;
             tmp.NUM.mul2pow(Blen-15);tmp.EXP=h.EXP-1;tmp.ZERO=h.ZERO;
-            a=(a+b)*tmp;break;
+            a=floatb::addorsub(a,b,1).multiply(tmp);break;
         }
         a.setvalidlength(need);
         b.setvalidlength(need);
-        floatb c=(a+b)/two;
+        floatb c=floatb::addorsub(a,b,1).divide(two);
         b=a.multiply(b,need).calroot(2,need);
         a=std::move(c);
         good=samelimb(a,b);
@@ -4697,7 +4701,7 @@ floatb mathb::atanh_1divm_mulm(int m,int n,int need,bool odd)//atanh(1/m)*m
         l.push_back(now);
     }
     samesign_sum(l,need);
-	return l.back().t/l.back().q;
+	return l.back().t.divide(l.back().q);
 }
 floatb mathb::getln2(int n0)
 {
@@ -4744,8 +4748,8 @@ int mathb::mod_pidiv2(floatb a,floatb&r)
 	q*=a.NUM.sign;
 	if(r.absbigger(flag,1))
 	{
-		if(r.NUM.sign>0){r=r-pidiv2;q++;}
-		else{r=r+pidiv2;q--;}
+		if(r.NUM.sign>0){r=floatb::addorsub(r,pidiv2,0);q++;}
+		else{r=floatb::addorsub(r,pidiv2,1);q--;}
 	}
 	if(fake){r.clear(aexp);}
 	return (q%4+4)&3;//a=q*(pi/2)+r mod 2pi
@@ -4781,14 +4785,14 @@ floatb mathb::ln_useagm(const floatb&a)
 	b.ZERO=a.ZERO+1;
 	b.EXP=a.EXP+q1-1;
 	int need=l+1;
-	floatb ans=q/agm(floatb(1,need),floatb(4,need).divide(b,need),need);
-	if(m){ans=ans-floatb(m,l+2)*getln2(l+2);}
+	floatb ans=q.divide(agm(floatb(1,need),floatb(4,need).divide(b,need),need));
+	if(m){ans=floatb::addorsub(ans,floatb(m,l+2).multiply(getln2(l+2)),0);}
 	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
 	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));
 	}
 	else
 	{
-		ans.setvalidlength(floatb(floatb(1,1<<30)-a).validlength()+(!strict&&a.absbigger(integer(1),1)));
+		ans.setvalidlength(floatb::addorsub(floatb(1,1<<30),a,0).validlength()+(!strict&&a.absbigger(integer(1),1)));
 	}
 	return  ans;
 }
@@ -4813,7 +4817,7 @@ floatb mathb::exp_bst(const floatb&x,int endexp,int need)
         l.push_back(now);
     }
     mathb::samesign_sum(l,need);
-    return l.back().t/l.back().q;
+    return l.back().t.divide(l.back().q);
 }
 //依然保持输出精度被输入精度钳制
 floatb mathb::exp_usebs(const floatb&a)
@@ -4891,7 +4895,7 @@ floatb mathb::atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool od
         l.push_back(now);
     }
     mathb::samesign_sum(l,need);
-	return l.back().t/l.back().q;
+	return l.back().t.divide(l.back().q);
 }
 floatb mathb::atan_usebs(const floatb&x)
 {
@@ -4912,8 +4916,8 @@ floatb mathb::atan_usebs(const floatb&x)
     {
         m++;
 		floatb one(1,l+3);
-        floatb b=a.multiply(a,l)+one;
-        a=a.divide(b.calroot(2,l)+one,l);
+        floatb b=floatb::addorsub(a.multiply(a),one,1);
+        a=a.divide(floatb::addorsub(b.calroot(2,l),one,1));
     }
     int endexp=a.EXP-1;
     int gap=endexp>-50?100:2,highexp;
@@ -4928,10 +4932,10 @@ floatb mathb::atan_usebs(const floatb&x)
         int need=highexp-endexp+1;
         b.setvalidlength(need);
         int term=logBase*need/(-b.getlog()*4)+1;
-		floatb m2=b*b,m4=m2*m2;
-        sum=sum+(atan_m_divm(m4,m2,term,need,0)-atan_m_divm(m4,m2,term,need,1))*b;
+		floatb m2=b.multiply(b),m4=m2.multiply(m2);
+        sum=floatb::addorsub(sum,floatb::addorsub(atan_m_divm(m4,m2,term,need,0),atan_m_divm(m4,m2,term,need,1),0).multiply(b),1);
         if(!bstart){break;}
-        a=floatb(a-b)/(floatb(1,3-endexp)+a*b);
+        a=floatb::addorsub(a,b,0).divide(floatb::addorsub(floatb(1,3-endexp),a.multiply(b),1));
         gap<<=1;
     }
     floatb ans;
@@ -4944,7 +4948,7 @@ floatb mathb::atan_usebs(const floatb&x)
         ans.setvalidlength(l);
     }
     else{ans=sum;}
-    if(flag){ans=mathb::getpi(l)/floatb(2,l)-ans;if(l>1&&ans.EXP+ans.validlength()<1){l--;}}
+    if(flag){ans=floatb::addorsub(mathb::getpi(l).divide(floatb(2,l)),ans,0);if(l>1&&ans.EXP+ans.validlength()<1){l--;}}
     if(x.NUM.sign<0){ans.NUM.sign=-1;}
     ans.setvalidlength(--l);
     return ans;
@@ -4986,7 +4990,7 @@ floatb mathb::sinx_divx(const floatb&x4,const floatb&x2,int endexp,int need,bool
     }
     if(l.empty()){return floatb(0,(1<<30));}
     mathb::samesign_sum(l,need);
-    return l.back().t/l.back().q;
+    return l.back().t.divide(l.back().q);
 }
 floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//l>0则为结果接近1时maxlen语义,l<0尝试误差Base^l(l被钳制到a.exp)
 //a先规约到+-pi/4,再/2到很小,a误差a.exp级别
@@ -5046,21 +5050,21 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
             int sneed=b.EXP+b.validlength()-endexp+1;
 			if(sneed<1){break;}
 			b.setvalidlength(sneed);
-            floatb b2=b*b,b4=b2*b2;
-            floatb s1=(sinx_divx(b4,b2,endexp,sneed,0)-sinx_divx(b4,b2,endexp,sneed,1))*b;
+            floatb b2=b.multiply(b),b4=b2.multiply(b2);
+            floatb s1=floatb::addorsub(sinx_divx(b4,b2,endexp,sneed,0),sinx_divx(b4,b2,endexp,sneed,1),0).multiply(b);
             floatb c1;
 			if((s1.EXP+s1.validlength())*2<endexp-5){c1=floatb(1,3-endexp);}
 			else
 			{
-				c1=floatb(floatb(1,1<<30)-s1*s1).calroot(2,3-endexp);
+                c1=floatb::addorsub(floatb(1,1<<30),s1.multiply(s1),0).calroot(2,3-endexp);
 			}
             if(nextlb||both)
             {
-                floatb o=(c0+s0)*(c1+s1),p=c0*c1,q=s0*s1;
-                c0=p-q,s0=o-p-q;
+                floatb o=floatb::addorsub(c0,s0,1).multiply(floatb::addorsub(c1,s1,1)),p=c0.multiply(c1),q=s0.multiply(s1);
+                c0=floatb::addorsub(p,q,0);s0=floatb::addorsub(floatb::addorsub(o,p,0),q,0);
             }
-			else if(returns0&&m<=0){s0=s0*c1+c0*s1;}
-            else{c0=c0*c1-s0*s1;}
+            else if(returns0&&m<=0){s0=floatb::addorsub(s0.multiply(c1),c0.multiply(s1),1);}
+            else{c0=floatb::addorsub(c0.multiply(c1),s0.multiply(s1),0);}
         }
         gap<<=1;
     }while(lb=nextlb);
@@ -5081,9 +5085,9 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 	}
     for(int i=0;i<m;i++)
     {
-        floatb b=c0*c0;
+        floatb b=c0.multiply(c0);
         b.NUM.mul2pow(1);
-        c0=b-floatb(1,1<<30);
+        c0=floatb::addorsub(b,floatb(1,1<<30),0);
     }
 	if(returns0||another)
 	{
