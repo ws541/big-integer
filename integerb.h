@@ -493,4 +493,7 @@ deepseekharness
     通过海量测试验证strict=1下validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
 10.(12-9)
     修复dlop
+11.(12-10)
+    froot,fpow,对输入0不合理，修正在int128版本
+    截断intt改善在int128版本，后续仅在此记录变化,仅更新在int128版本
 */
