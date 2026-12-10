@@ -147,7 +147,7 @@ public:
             sign = x.sign;
         }
     };
-private:
+public:
     static view lastview;
     static double*lasty;
     static integer multiply(const ll* a, int la, const ll* b, int lb, int sign,int i=0,int iend=1<<30);
@@ -158,13 +158,15 @@ private:
     static void div_4n_2n(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
     static bool qlen_overflow(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
     static void div_3n_2n(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
+    template<bool add,bool sub>
     static void transform2_fermat(ll*a, ll*b, int m);
     static void neg_fermat(ll*a, ll*out, int m);
     static void mulBasepowmod_fermat(ll*a, int q, int r, int m, ll*tmp);
     static void mod_fermat(ll*in, ll*out, int m, int lb);
     static void ntt_dfs(ll*x, int mlog2, int lenlog2, ll*tmp);
     static void intt_dfs(ll*x, int mlog2, int lenlog2, ll*tmp);
-    static void invlen_fermat(ll*x, int mlog2, int lenlog2, ll*tmp);
+    static void intt_trunc(ll*x, int mlog2, int lenlog2,int t,ll*tmp);
+    static void invlen_fermat(ll*x, int mlog2, int lenlog2,int t,ll*tmp);
     static ll*mk(const view&a, int k, int m, int len);
     static cd Wi(int i, int&index, int&ilog2, int mlog2);
     static void b15rrii(ll*l, int mlog2, c2*xx);
