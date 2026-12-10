@@ -147,7 +147,7 @@ public:
             sign = x.sign;
         }
     };
-public:
+private:
     static view lastview;
     static double*lasty;
     static integer multiply(const ll* a, int la, const ll* b, int lb, int sign,int i=0,int iend=1<<30);
