@@ -422,14 +422,14 @@ public:
     void clear(int lowexp);
     floatb& operator=(const floatb& other);   
     floatb& operator=(floatb&&) noexcept = default;
-    static floatb addorsub(const floatb& a, const floatb& b, bool add,int l);
-    floatb divide(const floatb& b,int l) const;
+    static floatb addorsub(const floatb& a, const floatb& b, bool add,int l = -(1<<30));
+    floatb divide(const floatb& b,int l = 1<<30) const;
     integer intdiv(const floatb&b,floatb&r,bool wantq=1)const;
-    floatb multiply(const floatb& b,int l) const;
+    floatb multiply(const floatb& b,int l = 1<<30) const;
     floatb calpower(int n,int l)const;
     floatb calroot(int n,int l)const;
     bool absbigger(const floatb&b,bool equal)const;
-     expr operator+(const expr& b) const;  
+    expr operator+(const expr& b) const;  
     expr operator-(const expr& b) const;   
     expr operator*(const expr& b) const;  
     expr operator/(const expr& b) const; 
