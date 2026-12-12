@@ -2878,8 +2878,16 @@ bool lucas(const integer& x)
 		return 0;
 	}
 	int t = 5, s = 1;
-	while (jacobi(t * s, x) != -1)
+	while (true)
 	{
+		int D = t * s;
+		int j = jacobi(D, x);
+		if (j == -1) break;
+		if (j == 0)
+		{
+			integer ad = D < 0 ? integer(-(ll)D) : integer((ll)D);
+			if (ad.absbigger(x, 0) || ad.num != x.num) return 0;
+		}
 		t += 2; s = -s;
 	}
 	std::vector<int>l = exponent(x + 1, 1);
