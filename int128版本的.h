@@ -41,7 +41,7 @@ typedef __int128 i128;
 typedef unsigned __int128 u128;
 typedef std::complex<double> cd;
 typedef unsigned char uc;
-const int log2lenmax = 11, lenmax = 1 << log2lenmax, lenmaxdiv4 = lenmax >> 2;
+const int log2lenmax = 18, lenmax = 1 << log2lenmax, lenmaxdiv4 = lenmax >> 2;
 //你可以调小log2lenmax,会初始表小一点,慢一倍左右(更早进入nttmul分支),但是不能大于18
 constexpr int Blen = 60; constexpr ll Base = 1LL << Blen, Bmask = Base - 1,e18=1e18; 
 constexpr int Flen = Blen >> 2, Fmask = (1 << Flen) - 1;
