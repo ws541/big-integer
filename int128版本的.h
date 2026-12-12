@@ -2,6 +2,7 @@
 #ifndef _INTEGERB_H_
 #define _INTEGERB_H_
 //这是ai辅助映射版本,原先是2^28进制,可能注释不匹配,依赖int128,小规模性能更好
+//大量使用ai更新,不再反向应用到2^28进制版本
 //使用此推荐编译指令快,一定编译成.a否则单次编译很慢
 /*
 # 1. 编译 .cpp 成 .o
@@ -31,7 +32,7 @@ g++ -O2 a.cpp -L. -lintegerb -o a.exe
 #include <cstddef>
 #include <cstdlib>
 #include <new>
-#include<iostream>
+//#include<iostream>
 #define shulun 2
 #define fudian 2
 typedef long long ll;
@@ -40,9 +41,10 @@ typedef __int128 i128;
 typedef unsigned __int128 u128;
 typedef std::complex<double> cd;
 typedef unsigned char uc;
-const int log2lenmax = 18, lenmax = 1 << log2lenmax, lenmaxdiv4 = lenmax >> 2, e8 = 100000000;
+const int log2lenmax = 11, lenmax = 1 << log2lenmax, lenmaxdiv4 = lenmax >> 2;
 //你可以调小log2lenmax,会初始表小一点,慢一倍左右(更早进入nttmul分支),但是不能大于18
-constexpr int Blen = 60; constexpr ll Base = 1LL << Blen, Bmask = Base - 1; constexpr int Flen = Blen >> 2, Fmask = (1 << Flen) - 1;
+constexpr int Blen = 60; constexpr ll Base = 1LL << Blen, Bmask = Base - 1,e18=1e18; 
+constexpr int Flen = Blen >> 2, Fmask = (1 << Flen) - 1;
 const double fftpi=3.1415926535897932384626433832795,logBase=log(Base);
 struct c2
 {
@@ -188,11 +190,11 @@ public:
     integer(ll n);
     integer(i128 n);
     integer(const std::string& s);
-    void e8tob60();
+    void e18tob60();
     void get();
     i128 toi128() const;
     double getlog() const;
-    std::string tostring(int m = 0,int floatbe8=0) const;
+    std::string tostring(int m = 0,int floatbe18=0) const;
     void print(bool stdendl = 1, int m = 5) const;
     bool absbigger(const view& that, bool equal) const;
     integer operator-() const;
@@ -438,9 +440,12 @@ floatb::expr fpow(const floatb& a, int n);
 floatb::expr froot(const floatb& a, int n);
 #endif
 #if fudian>1
+#include <deque>
+#include<cstring>
 class mathb
 {
 private:
+    class SmallFixed;
 static floatb chudnovsky(int n,int need,bool pos);
 static floatb atanh_1divm_mulm(int m,int n,int need,bool odd);
 static  floatb atan_m_divm(const floatb&m4,const floatb&m2,int n,int need,bool odd);
