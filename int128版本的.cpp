@@ -1,6 +1,4 @@
 #include "integerb.h"
-#include <deque>
-
 // ================= fast fixed-divisor division =================
 // For a fixed positive divisor d we precompute inv = floor((2^128-1)/d) once.
 // Then  q' = high128(n*inv)  satisfies  floor(n/d)-1 <= q' <= floor(n/d),
@@ -763,19 +761,20 @@ void integer::get()
 
 integer::integer(const std::string& s)
 {
-	int i = s.size() - 8;
-	for (; i > 0; i -= 8)
+	int i = s.size() - 18;
+	for (; i > 0; i -= 18)
 	{
-		int a = s[i] - 48;
-		for (int j = 1; j < 8; j++)
+		ll a = s[i] - 48;
+		for (int j = 1; j < 18; j++)
 		{
 			a *= 10;
 			a += s[i + j] - 48;
 		}
 		num.push_back(a);
 	}
-	i += 8;
-	int a = 0, j = 0;
+	i += 18;
+	ll a = 0;
+	int j = 0;
 	if (s[0] == '-') { j = 1; sign = -1; }
 	for (; j < i; j++)
 	{
@@ -783,15 +782,15 @@ integer::integer(const std::string& s)
 		a += s[j] - 48;
 	}
 	if (a || num.empty()) { num.push_back(a); }
-	e8tob60();
+	e18tob60();
 }
 
-void integer::e8tob60()
+void integer::e18tob60()
 {
 	while(num.size()>1&&num.back()==0){num.pop_back();}
 	int n = 1; while (n < num.size()) { n <<= 1; }
 	num.resize(n);
-	integer h; h.num.push_back(e8);
+	integer h; h.num.push_back(e18);
 	for (int len = 1; len < n;)
 	{
 		int len2 = len << 1;
@@ -832,17 +831,17 @@ double integer::getlog()const
 	return l == 1 ? log((double)num[0]) : log((double)num.back() * Base + (double)num[l - 2]) + (l - 2) * logBase;
 };
 
-std::string integer::tostring(int m,int floatbe8)const
+std::string integer::tostring(int m,int floatbe18)const
 {
 	if (m < 1) { m = num.size() << 2; }
 	std::string s;
 	if (sign != 1) { s.push_back('-'); }
 	if (num.back()) {
-		integer E8; E8.num.push_back(e8);
+		integer E18; E18.num.push_back(e18);
 		int l = num.size(), n = 0; integer tmp;
 		if (l > m)
 		{
-			n = (l - m) * (logBase / log(e8)) - 1;
+			n = (l - m) * (logBase / log(e18)) - 1;
 		}
 		if (n < 1)
 		{
@@ -850,11 +849,11 @@ std::string integer::tostring(int m,int floatbe8)const
 			tmp = *this;
 		}
 		else { 
-			tmp = *this / shiftpow(E8, n, num.size(), l); 
+			tmp = *this / shiftpow(E18, n, num.size(), l); 
 		}
-		if (tmp.absbigger(E8, 1))
+		if (tmp.absbigger(E18, 1))
 		{
-			std::vector<integer>p; p.push_back(E8);
+			std::vector<integer>p; p.push_back(E18);
 			int t = 2;
 			while (tmp.absbigger(p.back(), 0) && p.back().num.size() * 2 - 1 <= tmp.num.size())
 			{
@@ -889,37 +888,37 @@ std::string integer::tostring(int m,int floatbe8)const
 			while (tmp.num.back() == 0) { tmp.num.pop_back(); }
 		}
 		s.reserve(tmp.num.size() * 8 + 20);
-		int cnt = 0; int a[8];
-		a[7] = tmp.num.back();
-		for (int j = 7; j > 0; j--)
+		int cnt = 0;ull a[18];
+		a[17] = tmp.num.back();
+		for (int j = 17; j > 0; j--)
 		{
 			a[j - 1] = a[j] / 10;
 		}
-		for (; cnt < 7 && a[cnt] == 0; cnt++);
-		if (n||floatbe8) {
+		for (; cnt < 17 && a[cnt] == 0; cnt++);
+		if (n||floatbe18) {
 			s.push_back('0' + (a[cnt++] % 10));
 			s.push_back('.');
 		}
-		for (int j = cnt; j < 8; j++)
+		for (int j = cnt; j < 18; j++)
 		{
 			s.push_back('0' + (a[j] % 10));
 		}
 		for (int i = 1; i < tmp.num.size(); i++)
 		{
-			a[7] = tmp.num[tmp.num.size() - 1 - i];
-			for (int j = 7; j > 0; j--)
+			a[17] = tmp.num[tmp.num.size() - 1 - i];
+			for (int j = 17; j > 0; j--)
 			{
 				a[j - 1] = a[j] / 10;
 			}
-			for (int j = 0; j < 8; j++)
+			for (int j = 0; j < 18; j++)
 			{
 				s.push_back('0' + (a[j] % 10));
 			}
 		}
-		if (n||floatbe8)
+		if (n||floatbe18)
 		{
 			s.push_back('e');
-			s += std::to_string(((int)tmp.num.size() + n+floatbe8) * 8 - cnt);
+			s += std::to_string(((int)tmp.num.size() + n+floatbe18) * 18 - cnt);
 		}
 	}
 	else {
@@ -1415,28 +1414,6 @@ integer integer::fftmul(const view&a,const view&b)
 //     2) 逆变换改用 intt_trunc（原来 intt_dfs），只还原前 t 个系数；
 //     3) invlen_fermat 只处理前 t 个元素；
 //     4) 重组循环只遍历前 t 个元素。
-//   t 需向上取偶（与 FLINT 的截断 FFT 约定一致；本实现其实对奇数 t 也成立，
-//   这里取偶以保持与 FLINT 一致）。t == len 时与原 nttmul 完全相同，无回归。
-//
-// 依赖：intt_trunc 必须使用本文件中的修复版（原实现有 4 个 bug）。
-//
-// 正确性验证：与原 nttmul 对拍 1187 组用例（长度 1..20000，含平方 same 路径、
-//            k 与 2 的幂边界），结果逐 limb 完全一致。
-// ============================================================================
- 
-// ----------------------------------------------------------------------------
-// 修复后的截断逆 NTT（FLINT Truncated FFTs, Algorithm 3；零填充是其特例）
-//
-// 输入：位置 < t 为点值 X_{rev(p)}（位反序布局），位置 >= t 为 len*a_j（或 0）
-// 输出：位置 j < t 为 len*a_j
-// 约束：t 为偶数，2 <= t <= len；mlog2+1 >= lenlog2
-//
-// 相对原实现的修复点：
-//   1) t<=n 分支第 ③ 步：原代码算的是 v-(2u)，应为 v=u-v 后 u=u+v（u<-2u-v）
-//   2) n<t<len 分支第 ② 步：原代码 u=u-v; v=v-u 后乘 -w^i，
-//      应为 v=u-v; v=w^i*v; u=u+v（旋转因子是 +w^i）
-//   3) 后半递归截断长度原为 t-len（负数，越界），应为 t-n
-//   4) 删除调试输出 "here"
 // ----------------------------------------------------------------------------
 void integer::intt_trunc(ll*x, int mlog2, int lenlog2, int t, ll*tmp)
 {
@@ -1514,13 +1491,7 @@ integer integer::nttmul(const view&a,const view&b)
 	ntt_dfs(x,mlog2,lenlog2,tmp);
 	if(same){y=x;}
 	else{y=mk(b,k,m,len);ntt_dfs(y,mlog2,lenlog2,tmp);}
- 
-	// 乘积的非零元素数：t = ceil(l/k)，再向上取偶（intt_trunc 的约定）
-	int t=(l+k-1)/k;
-	if(t<2)t=2;
-	if(t&1)t++;
-	if(t>len)t=len;
- 
+	int t=std::min((l+k-1)/k,len);
 	int n=m<<2,n4=n>>2;
 	double*xx=new double[n],*yy;
 	c2*xxx=reinterpret_cast<c2*>(&xx[0]),*yyy;
@@ -4367,11 +4338,11 @@ integer floatb::stringtob60(const std::string&s,int&e1)
 	if(i+1<s.size()){e1+=std::stoi(s.substr(i+1));}
 	int l = 0;
 	if (s[0] == '-') { l = 1; tmp.sign = -1; }
-	int k=i-8;
-	for (; k> j&&k>l; k -= 8)
+	int k=i-18;
+	for (; k> j&&k>l; k -= 18)
 	{
-		int a = s[k] - 48;
-		for (int t = 1; t < 8; t++)
+		ll a = s[k] - 48;
+		for (int t = 1; t < 18; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
@@ -4381,33 +4352,33 @@ integer floatb::stringtob60(const std::string&s,int&e1)
 	if(k>l)
 	{
 		k--;
-		int a =s[k] - 48;
+		ll a =s[k] - 48;
 		int t=1;
 		for (; t < j-k; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
 		}
-		for (t++; t <9; t++)
+		for (t++; t <19; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
 		}
 		tmp.num.push_back(a);
-		k-=8;
+		k-=18;
 	}
-	for (; k> l; k -= 8)
+	for (; k> l; k -= 18)
 	{
-		int a = s[k] - 48;
-		for (int t = 1; t < 8; t++)
+		ll a = s[k] - 48;
+		for (int t = 1; t < 18; t++)
 		{
 			a *= 10;
 			a += s[k + t] - 48;
 		}
 		tmp.num.push_back(a);
 	}
-	k += 8;
-	int a = 0;
+	k += 18;
+	ll a = 0;
 	for (; l < k; l++)
 	{
 		if(l==j){continue;}
@@ -4416,7 +4387,7 @@ integer floatb::stringtob60(const std::string&s,int&e1)
 	}
 	if (a || tmp.num.empty()) { tmp.num.push_back(a); }
 	//for(auto&e:tmp.num){std::cout<<e<<" ";}std::cout<<"\n"<<exp*8<<"\n";
-	tmp.e8tob60();
+	tmp.e18tob60();
 	return tmp;
 }
 floatb::floatb(const std::string&s)
@@ -4461,9 +4432,9 @@ std::string floatb::tostring(int m) const//有一定误差
 		m=5;
 	}
 	int endexp=l0-m+EXP;
-	int n = abs(endexp) * (logBase / log(e8));
+	int n = abs(endexp) * (logBase / log(e18));
     const bool flag = endexp < 0;
-	floatb h=integer(e8);h.setvalidlength(m);
+	floatb h=integer(e18);h.setvalidlength(m);
 	if (flag) { n-=(n!=0);h=multiply(h.calpower(n,m),m); }
 	else { n++;h=divide(h.calpower(n,m),m);}
 	if(h.EXP>0){std::fputs("tostring", stdout);exit(0);}
@@ -4819,7 +4790,251 @@ floatb mathb::exp_bst(const floatb&x,int endexp,int need)
     mathb::samesign_sum(l,need);
     return l.back().t.divide(l.back().q);
 }
-//依然保持输出精度被输入精度钳制
+//千问和deepseek优化的<20个limb时候的快速栈上计算
+// ================= fixed-point small sin/cos fast path =================
+class mathb::SmallFixed
+{
+public:
+    static constexpr int MAXE = 32;
+    static int E;
+    using fx = ll[MAXE + 2];
+
+    static inline void zero(fx v) { std::memset(v, 0, sizeof(fx)); }
+    static inline void copy(fx d, const fx s) { std::memcpy(d, s, sizeof(fx)); }
+    static inline int top(const fx v) { int i = E + 1; while (i > 0 && !v[i]) i--; return i + 1; }
+    static inline bool iszero(const fx v) { for (int i = 0; i <= E + 1; i++) if (v[i]) return false; return true; }
+
+    static void mul(fx out, const fx a, int ta, const fx b, int tb, int keep)
+    {
+        int kmin = E + 2 - keep; if (kmin < 0) kmin = 0;
+        for (int k = 0; k < kmin; k++) out[k] = 0;
+        int tlo = kmin + E, thi = ta + tb - 2;
+        if (thi < tlo - 1) { for (int k = kmin; k <= E + 1; k++) out[k] = 0; return; }
+        u128 acc = 0;
+        for (int t = tlo - 1; t <= thi; t++) {
+            int i0 = t - (tb - 1); if (i0 < 0) i0 = 0;
+            int i1 = t < ta - 1 ? t : ta - 1;
+            for (int i = i0; i <= i1; i++) acc += (u128)a[i] * b[t - i];
+            if (t >= tlo) out[t - E] = (ll)(acc & Bmask);
+            acc >>= Blen;
+        }
+        int kz = thi + 1 - E; if (kz < kmin) kz = kmin;
+        for (int k = kz; k <= E + 1; k++) out[k] = 0;
+        for (int t = thi + 1; t <= 2 * E + 1 && acc; t++) { out[t - E] = (ll)(acc & Bmask); acc >>= Blen; }
+    }
+
+    static void sqr(fx out, const fx a, int ta, int keep)
+    {
+        int kmin = E + 2 - keep; if (kmin < 0) kmin = 0;
+        for (int k = 0; k < kmin; k++) out[k] = 0;
+        int tlo = kmin + E, thi = 2 * ta - 2;
+        if (thi < tlo - 1) { for (int k = kmin; k <= E + 1; k++) out[k] = 0; return; }
+        u128 acc = 0;
+        for (int t = tlo - 1; t <= thi; t++) {
+            int i0 = t - (ta - 1); if (i0 < 0) i0 = 0;
+            int i1 = t < ta - 1 ? t : ta - 1;
+            int ih = (t - 1) >> 1; if (ih > i1) ih = i1;
+            for (int i = i0; i <= ih; i++) acc += ((u128)a[i] * a[t - i]) << 1;
+            if (!(t & 1)) { int im = t >> 1; if (im >= i0 && im <= i1) acc += (u128)a[im] * a[im]; }
+            if (t >= tlo) out[t - E] = (ll)(acc & Bmask);
+            acc >>= Blen;
+        }
+        int kz = thi + 1 - E; if (kz < kmin) kz = kmin;
+        for (int k = kz; k <= E + 1; k++) out[k] = 0;
+        for (int t = thi + 1; t <= 2 * E + 1 && acc; t++) { out[t - E] = (ll)(acc & Bmask); acc >>= Blen; }
+    }
+
+    static inline void add(fx s, const fx t) {
+        u128 k = 0;
+        for (int i = 0; i <= E + 1; i++) { k += (u128)s[i] + t[i]; s[i] = (ll)(k & Bmask); k >>= Blen; }
+    }
+    static inline void sub(fx s, const fx t) {
+        ll br = 0;
+        for (int i = 0; i <= E + 1; i++) { ll d = s[i] - t[i] - br; br = d < 0; s[i] = d + (br << Blen); }
+    }
+    static inline void sub_one(fx s) {
+        ll br = 1;
+        for (int i = E; i <= E + 1 && br; i++) { ll d = s[i] - br; br = d < 0; s[i] = d + (br << Blen); }
+    }
+    static inline void shl1(fx v) {
+        ull k = 0;
+        for (int i = 0; i <= E + 1; i++) { ull c = ((ull)v[i] << 1) | k; v[i] = (ll)(c & Bmask); k = c >> Blen; }
+    }
+    static void shr(fx v, int m) {
+        if (m < 1) return;
+        int w = m / Blen, r = m % Blen;
+        if (w > E + 1) { zero(v); return; }
+        if (r) {
+            for (int i = 0; i + w <= E + 1; i++) {
+                ull lo = (ull)v[i + w] >> r;
+                ull hi = (i + w + 1 <= E + 1) ? ((ull)v[i + w + 1] << (Blen - r)) : 0;
+                v[i] = (ll)((lo | hi) & Bmask);
+            }
+        } else {
+            for (int i = 0; i + w <= E + 1; i++) v[i] = v[i + w];
+        }
+        for (int i = E + 2 - w; i <= E + 1; i++) if (i >= 0) v[i] = 0;
+    }
+    static void divsmall(fx t, ll d) {
+        if (d == 1) return;
+        ull inv = (ull)(((u128)1 << 64) / (ull)d);
+        ull rem = 0;
+        const ull m30 = (1ULL << 30) - 1;
+        for (int i = E + 1; i >= 0; i--) {
+            ull cur = (rem << 30) | ((ull)t[i] >> 30);
+            ull qh = (ull)(((u128)cur * inv) >> 64);
+            ull r = cur - qh * (ull)d;
+            if (r >= (ull)d) { qh++; r -= (ull)d; }
+            cur = (r << 30) | ((ull)t[i] & m30);
+            ull ql = (ull)(((u128)cur * inv) >> 64);
+            r = cur - ql * (ull)d;
+            if (r >= (ull)d) { ql++; r -= (ull)d; }
+            rem = r;
+            t[i] = (ll)((qh << 30) | ql);
+        }
+    }
+    static void from_floatb(fx v, const floatb& f) {
+        zero(v);
+        integer::view w = f.getview();
+        for (int i = 0; i <= E + 1; i++) {
+            ll idx = (ll)i - E - f.EXP - f.ZERO;
+            if (idx >= 0 && idx < w.len) v[i] = w.ptr[idx];
+        }
+    }
+    static floatb to_floatb(const fx v, int sign) {
+        integer n; n.num.assign(v, v + E + 2); n.sign = sign;
+        while (n.num.size() > 1 && !n.num.back()) n.num.pop_back();
+        floatb f(n); f.EXP = -E; f.foldzero();
+        return f;
+    }
+    static inline void one_minus_sq(fx u, const fx s, int ts) {
+        sqr(u, s, ts, E + 2);
+        ll br = 0;
+        for (int i = 0; i <= E + 1; i++) {
+            ll d = (i == E ? 1 : 0) - u[i] - br;
+            br = d < 0;
+            u[i] = d + (br << Blen);
+        }
+    }
+
+    static bool exp(floatb a, int l, floatb& out)
+    {
+        if (!a.NUM.num.back()) { out = floatb(1, l); return true; }
+        if (l < 1 || l > MAXE - 6) return false;
+        int sg = a.NUM.sign;
+        E = l + 2;
+        if (E < 0 || E > MAXE - 2) return false;
+        a.NUM.sign = 1;
+        int m = (int)(a.getlog() / log(2)) + 25;
+        if (m < 0) m = 0;
+        fx A; from_floatb(A, a); shr(A, m);
+        int ta = top(A);
+        if (ta <= 1) { out = floatb(1, l); return true; }
+        fx S, T;
+        zero(T); T[E] = 1; copy(S, T); int tT = E + 1;
+        for (ll j = 1;; j++) {
+            if (tT + ta - 2 < E - 1) break;
+            fx tmp; mul(tmp, T, tT, A, ta, E + 2); copy(T, tmp);
+            if (iszero(T)) break;
+            divsmall(T, j);
+            if (iszero(T)) break;
+            tT = top(T);
+            add(S, T);
+            if (tT <= 1) break;
+        }
+        int kexp = 0;
+        int fs = m < 16 ? m : 16;
+        for (int i = 0; i < fs; i++) {
+            fx tmp; sqr(tmp, S, top(S), E + 2); copy(S, tmp);
+            int sh = 0;
+            while (top(S) > E + 1) { shr(S, Blen); sh++; }
+            kexp = 2 * kexp + sh;
+        }
+        out = to_floatb(S, 1);
+        out.EXP += kexp;
+        out.setvalidlength(l + 2);
+        for (int i = fs; i < m; i++) out = out.multiply(out, l + 2);
+        if (sg < 0) out = floatb(1, l + 1).divide(out, l + 1);
+        out.setvalidlength(l);
+        return true;
+    }
+
+    static bool atan(floatb a, int l, floatb& out)
+    {
+        if (!a.NUM.num.back()) { out = floatb(0, l); return true; }
+        if (l < 1 || l > MAXE - 6) return false;
+        E = l + 2 - (a.EXP + a.ZERO);
+        if (E < 0 || E > MAXE - 2) return false;
+        a.NUM.sign = 1;
+        fx A; from_floatb(A, a);
+        int ta = top(A);
+        if (ta <= 1) return false;
+        fx A2; sqr(A2, A, ta, E + 2); int ta2 = top(A2);
+        fx S, T; copy(S, A); copy(T, A); int tT = ta;
+        for (ll j = 1;; j++) {
+            fx tmp; mul(tmp, T, tT, A2, ta2, E + 2); copy(T, tmp);
+            if (iszero(T)) break;
+            fx U; copy(U, T);
+            divsmall(U, 2 * j + 1);
+            if (iszero(U)) break;
+            tT = top(T);
+            if (j & 1) sub(S, U); else add(S, U);
+            if (tT <= 1) break;
+        }
+        out = to_floatb(S, 1);
+        out.setvalidlength(l);
+        return true;
+    }
+
+static bool sincos(floatb a, bool returns0, bool change, int ssign, int csign, int l, floatb& out)
+    {
+        if (!a.NUM.num.back()) return false;
+        if (-l > MAXE - 4) return false;
+        E = -l + 3;
+        if (E < 0 || E > MAXE - 2) return false;
+        a.NUM.sign = 1;
+        int m = (int)((a.getlog() + logBase * 0.2) / log(2)); if (m < 0) m = 0;
+        fx A; from_floatb(A, a); shr(A, m);
+        int ta = top(A);
+        fx B2; sqr(B2, A, ta, E + 2); int tb2 = top(B2);
+        fx S, T; int tT;
+        if (returns0) { copy(T, A); copy(S, A); tT = ta; }
+        else { zero(T); T[E] = 1; copy(S, T); tT = E + 1; }
+        for (ll j = 1;; j++) {
+            if (tT + tb2 - 2 < E - 1) break;
+            fx tmp; mul(tmp, T, tT, B2, tb2, E + 2); copy(T, tmp);
+            if (iszero(T)) break;
+            divsmall(T, returns0 ? (2 * j) * (2 * j + 1) : (2 * j - 1) * (2 * j));
+            if (iszero(T)) break;
+            tT = top(T);
+            if (j & 1) sub(S, T); else add(S, T);
+            if (tT <= 2) break;
+        }
+        int tS = top(S);
+        if (returns0) {
+            if (m == 0) {
+                out = to_floatb(S, change ? csign : ssign);
+                out.clear(l);
+                return true;
+            }
+            fx U; one_minus_sq(U, S, tS);
+            floatb c1 = to_floatb(U, 1).calroot(2, E + 1);
+            fx C; from_floatb(C, c1); int tC = top(C);
+            for (int i = 0; i < m; i++) { fx tmp; sqr(tmp, C, tC, E + 2); copy(C, tmp); shl1(C); sub_one(C); tC = top(C); }
+            one_minus_sq(U, C, tC);
+            out = to_floatb(U, 1).calroot(2, E - 1);
+            out.clear(l);
+            out.NUM.sign = change ? csign : ssign;
+        } else {
+            fx C; copy(C, S); int tC = tS;
+            for (int i = 0; i < m; i++) { fx tmp; sqr(tmp, C, tC, E + 2); copy(C, tmp); shl1(C); sub_one(C); tC = top(C); }
+            out = to_floatb(C, change ? ssign : csign);
+            out.clear(l);
+        }
+        return true;
+    }
+};
+int mathb::SmallFixed::E = 0;
 floatb mathb::exp_usebs(const floatb&a)
 {
 	if(a.getlog()>20||a.EXP>-1){std::fputs("exp", stdout);exit(0);}
@@ -4829,6 +5044,7 @@ floatb mathb::exp_usebs(const floatb&a)
 		l+=(a.EXP+a.validlength()>0);
 	}
 	if(!a.absbigger(integer(1),1)){l=std::min(floatb::fblen,l);}
+	if(l<=26){ floatb small; if(SmallFixed::exp(a,l,small)) return small; }
 	floatb b;
     int m=std::max((int)(a.getlog()/log(2)+30),0);
     if(m)
@@ -4912,31 +5128,53 @@ floatb mathb::atan_usebs(const floatb&x)
     a.NUM.sign=1;
     int m=0;
 	a.setvalidlength(++l);
-    while(a.getlog()>-logBase*0.25)
+    if(floatb::fblen<=9 && a.getlog()<log(0.05))
+    {
+        floatb sum;
+        if(SmallFixed::atan(a,l,sum))
+        {
+            floatb ans=std::move(sum);
+            if(flag)
+            {
+                ans=floatb::addorsub(mathb::getpi(l).divide(floatb(2,l)),ans,0);
+                if(l>1&&ans.EXP+ans.validlength()<1){l--;}
+            }
+            if(x.NUM.sign<0){ans.NUM.sign=-1;}
+            ans.setvalidlength(--l);
+            return ans;
+        }
+    }
+    while(a.getlog()>-logBase*(l>15?0.25:0.2))
     {
         m++;
 		floatb one(1,l+3);
         floatb b=floatb::addorsub(a.multiply(a),one,1);
         a=a.divide(floatb::addorsub(b.calroot(2,l),one,1));
     }
-    int endexp=a.EXP-1;
-    int gap=endexp>-50?100:2,highexp;
-    floatb sum(0,3-endexp);
-    while(a.NUM.num.back()&&(highexp=a.EXP+a.validlength())>endexp)
+    floatb sum;
+    bool smallok=false;
+    if(floatb::fblen<=9) smallok=SmallFixed::atan(a,l,sum);
+    if(!smallok)
     {
-        integer::view aview=a.getview();
-        floatb b;
-        int bstart=std::max(aview.len-gap,0);
-        b.NUM=integer::view(aview.ptr,bstart,aview.len-1,aview.sign);
-        b.EXP=a.EXP+a.ZERO+bstart;
-        int need=highexp-endexp+1;
-        b.setvalidlength(need);
-        int term=logBase*need/(-b.getlog()*4)+1;
-		floatb m2=b.multiply(b),m4=m2.multiply(m2);
-        sum=floatb::addorsub(sum,floatb::addorsub(atan_m_divm(m4,m2,term,need,0),atan_m_divm(m4,m2,term,need,1),0).multiply(b),1);
-        if(!bstart){break;}
-        a=floatb::addorsub(a,b,0).divide(floatb::addorsub(floatb(1,3-endexp),a.multiply(b),1));
-        gap<<=1;
+        int endexp=a.EXP-1;
+        int gap=endexp>-50?100:2,highexp;
+        sum=floatb(0,3-endexp);
+        while(a.NUM.num.back()&&(highexp=a.EXP+a.validlength())>endexp)
+        {
+            integer::view aview=a.getview();
+            floatb b;
+            int bstart=std::max(aview.len-gap,0);
+            b.NUM=integer::view(aview.ptr,bstart,aview.len-1,aview.sign);
+            b.EXP=a.EXP+a.ZERO+bstart;
+            int need=highexp-endexp+1;
+            b.setvalidlength(need);
+            int term=logBase*need/(-b.getlog()*4)+1;
+            floatb m2=b.multiply(b),m4=m2.multiply(m2);
+            sum=floatb::addorsub(sum,floatb::addorsub(atan_m_divm(m4,m2,term,need,0),atan_m_divm(m4,m2,term,need,1),0).multiply(b),1);
+            if(!bstart){break;}
+            a=floatb::addorsub(a,b,0).divide(floatb::addorsub(floatb(1,3-endexp),a.multiply(b),1));
+            gap<<=1;
+        }
     }
     floatb ans;
     if(m)
@@ -5025,7 +5263,9 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 		if(returnsin){if(another){*another=std::move(c0);}return s0;}
 		else{if(another){*another=std::move(s0);}return c0;}
 	}
-    int m=(a.getlog()+logBase*0.25)/log(2);
+    	a.NUM.sign=1;
+	if(!another){ floatb small; if(SmallFixed::sincos(a,returns0,change,ssign,csign,l,small)) return small; }
+int m=(a.getlog()+logBase*(-a.EXP>15?0.25:0.2))/log(2);
     if(m>0)
     {
         int q=m/Blen,r=m%Blen;
@@ -5112,11 +5352,9 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 floatb fln(const floatb&a){return mathb::ln_useagm(a);}
 floatb fexp(const floatb&a){return mathb::exp_usebs(a);}
 floatb fatan(const floatb&a){return mathb::atan_usebs(a);}
+
 floatb fsin(const floatb&a){return mathb::sincos_usebs(a,1,floatb::fblen);}
 floatb fcos(const floatb&a){return mathb::sincos_usebs(a,0,floatb::fblen);}
-floatb ftan(const floatb&a)
-{
-	floatb c,s=mathb::sincos_usebs(a,1,-(1<<30),&c);
-	return s.divide(c,1<<30);
-}
+floatb ftan(const floatb&a){ floatb c,s=mathb::sincos_usebs(a,1,-(1<<30),&c); return s.divide(c); }
+
 #endif
