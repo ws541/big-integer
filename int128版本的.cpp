@@ -5314,7 +5314,6 @@ floatb mathb::atan_usebs(const floatb&x)
     if(flag)
 	{
 		l=std::min(floatb::fblen,x.EXP+2*l+1);//1/x,x是u=x.vl+x.exp量级,1/x最高是-u,最低是-u-x.vl
-		l=floatb::fblen;
 		a=floatb(1,l).divide(x,l);
 	}
     else{a=x;}
