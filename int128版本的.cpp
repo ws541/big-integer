@@ -201,6 +201,83 @@ void fft(c2* x, int n)
 	for (int i = 0; i < n; i++) { x[i].t(); }
 }
 
+//deepdeek harness完成的截断fft卷积映射
+// Forward DIF FFT with block-level truncation.
+// Only blocks intersecting the FFT outputs needed by middle(trunc) are processed.
+static inline bool fft_need_overlap(int a, int b,
+                                    int l1, int r1, int l2, int r2)
+{
+    if (a < r1 && l1 < b) return true;   // successful: stop immediately
+    if (a < r2 && l2 < b) return true;
+    return false;
+}
+
+
+
+void fft_trunc(c2* x, int n, int trunc)
+{
+    if (trunc < 0 || trunc >= n) { fft(x, n); return; }
+    if (trunc == 0) return;
+
+    // FFT outputs required by middle(trunc):
+    //   [0, trunc) U [3*L-trunc, 2*L), L = largest power of two < trunc.
+    int l1 = 0, r1 = trunc, l2 = 0, r2 = 0;
+    if (trunc > 1)
+    {
+        int L = 1;
+        while ((L << 1) < trunc) L <<= 1;
+        l2 = 3 * L - trunc;
+        r2 = 2 * L;
+        if (l2 < 0) l2 = 0;
+        if (r2 > n) r2 = n;
+        if (l2 >= r2) l2 = r2 = 0;
+    }
+    // If the suffix overlaps/touches the prefix, make one disjoint prefix.
+    if (l2 < r2 && l2 <= r1)
+    {
+        if (r2 > r1) r1 = r2;
+        l2 = r2 = 0;
+    }
+
+    for (int len = n; len > 2; len >>= 1)
+    {
+        int fftlen = len << 1, l = len >> 2;
+        c2* t1 = reinterpret_cast<c2*>(&table1[fftlen]);
+        c2* t3 = reinterpret_cast<c2*>(&table3[fftlen]);
+        for (int i = len; i <= n; i <<= 2)
+        {
+            int gap = i << 1;
+            for (int p = i - len; p < n; p += gap)
+            {
+                // All l butterflies in this p block share the output range
+                // [p, p+len); test the condition once, not l times.
+                if (!fft_need_overlap(p, p + len, l1, r1, l2, r2)) continue;
+                for (int k = 0; k < l; k++)
+                {
+                    int t = k + p;
+                    c2 a = x[t], b = x[t + l], c = x[t + 2 * l], d = x[t + 3 * l];
+                    c2 u = a - c, v = c2(b.i - d.i, d.r - b.r);
+                    x[t] = a + c, x[t + l] = b + d, x[t + 2 * l] = (u + v).mulconj(t1[k]), x[t + 3 * l] = (u - v).mulconj(t3[k]);
+                }
+            }
+        }
+    }
+
+    for (int i = 2; i <= n; i <<= 2)
+    {
+        int gap = i << 1;
+        if (!fft_need_overlap(i - 2, n, l1, r1, l2, r2)) continue;
+        for (int t = i - 2; t < n; t += gap)
+        {
+            c2 u = x[t], v = x[t + 1];
+            x[t] = u + v, x[t + 1] = u - v;
+            x[t + 1].bmulnegj();
+        }
+    }
+    for (int i = l1; i < r1; i++) x[i].t();
+    for (int i = l2; i < r2; i++) x[i].t();
+}
+
 void ifft(c2* x, int n)
 {
 	for (int i = 0; i < n; i++) { x[i].t(); }
@@ -234,21 +311,87 @@ void ifft(c2* x, int n)
 			}
 		}
 	}
-	double inv = 0.5L / n;
-	for (int i = 0; i < n; i++) { x[i] = x[i].mul(inv); }
 }
 
 
-void middle(c2*xx, c2*yy, int n4)
+// ============ c2-level truncated inverse (Algorithm 3) ============
+static inline c2 ifft_trunc_neg(const c2* tw, int j)
 {
-	xx[0].first(yy[0]); xx[1].second(yy[1]);
+    c2 r = tw[j];
+    r.i.a = -r.i.a;
+    r.i.b = -r.i.b;
+    return r;
+}
+// Algorithm 3: mixed-vector truncated inverse, all operations on c2.
+// n = c2 length (complex length 2n), trunc = complex truncation (even).
+static void ifft_truncate1_c2(c2* x, int n, int trunc, int off)
+{
+    if (trunc == (n << 1)) { ifft(x + off, n); return; }
+    int half = n >> 1, N = n << 1;
+    // n is c2 length; complex transform length is 2n, trunc is in complex positions.
+    // trunc <= n is exactly intt_trunc's t <= len/2 branch; else is len/2 < t < len.
+    if (trunc <= n)
+    {
+        for (int j = (trunc >> 1); j < half; j++)
+            x[off + j] = (x[off + j] + x[off + j + half]).mul(0.5);
+        ifft_truncate1_c2(x, half, trunc, off);
+        for (int j = 0; j < (trunc >> 1); j++)
+            x[off + j] = x[off + j].mul(2.0) - x[off + j + half];
+    }
+    else
+    {
+        ifft(x + off, half);
+        const c2* tw = reinterpret_cast<const c2*>(&table1[N]);
+        for (int j = ((trunc - n) >> 1); j < half; j++)
+        {
+            c2 d = x[off + j] - x[off + j + half];
+            x[off + j] = x[off + j] + d;
+            x[off + j + half] = d.mul(ifft_trunc_neg(tw, j));
+        }
+        ifft_truncate1_c2(x, half, trunc - n, off + half);
+        for (int j = 0; j < ((trunc - n) >> 1); j++)
+        {
+            c2 t = x[off + j + half].mul(tw[j]);
+            c2 a = x[off + j];
+            x[off + j] = a + t;
+            x[off + j + half] = a - t;
+        }
+    }
+}
+// Caller has already ensured positions >= 2t hold known high coefficients
+// (zero for the zero-padded convolution); this wrapper zeroes the c2 tail,
+// runs Algorithm 3, and restores IFFT42's 1/(2n) normalization.
+void ifft_trunc(c2* x, int n, int t)
+{
+    if (t <= 0) return;
+    if (t >= n) {
+        ifft(x, n);
+        double inv = 0.5 / n;
+        for (int i = 0; i < n; i++) x[i] = x[i].mul(inv);
+        return;
+    }
+    for (int i = t; i < n; i++) { x[i].r.a = x[i].r.b = x[i].i.a = x[i].i.b = 0.0; }
+    ifft_truncate1_c2(x, n, t << 1, 0);
+    double inv = 1.0 / (2.0 * n);
+    for (int i = 0; i < t; i++) x[i] = x[i].mul(inv);
+}
+
+void middle(c2*xx, c2*yy, int n4, int trunc)
+{
+	// If trunc < 0, keep the old full-middle behavior.
+	if (trunc < 0 || trunc > n4) trunc = n4;
+	if (trunc == 0) return;
+	// ifft_trunc only consumes c2 groups [0, trunc); the tail is cleared there.
+	// Each middle pair owns two indices (s,e), so a pair is needed iff s < trunc.
+	xx[0].first(yy[0]);
+	if (trunc > 1) xx[1].second(yy[1]);
 	int l = 0,m = n4<<1;
 	while (!(m & 1)) { m >>= 1, l++; }
 	int  lk=l -3;
 	int index;
 	auto next = [&index, &n4](int& k)->cd {
 		int bit = n4, cnt = 0;
-		while (k & bit) { k ^= bit, bit >>= 1; cnt++; }k ^= bit;
+		while (k & bit) { k ^= bit, bit >>= 1, cnt++; }k ^= bit;
 		index -= cnt; tb[index + 1] = tb[index] * unit[cnt];
 		return tb[++index];
 	};
@@ -258,6 +401,7 @@ void middle(c2*xx, c2*yy, int n4)
 		c2 w(tb[0], next(k));
 		for (int s = len, e = (len << 1) - 1;;)
 		{
+			if (s >= trunc) break;
 			c2 w2 = w.mul(0.5);
 			c2 u = xx[s], v = xx[e]; v.swapabconj();
 			c2 xa = (u + v).mul(0.5), xb = (u - v).mul(w2); xb.mulj();
@@ -1362,29 +1506,66 @@ integer integer::isqrt(bool floor) const
     return tmp;
 }
 
+// Select k from the eps<0.05 scan for each c2 FFT length.
+// The alignment block is n4/k c2 groups (equivalently float_len/(4*k) real samples).
+// For fft lengths outside the scanned set, keep the full path.
+static int fft_align_k_for_len(int n4)
+{
+    switch (n4)
+    {
+    case 256:   return 64;
+    case 512:   return 128;
+    case 1024:  return 256;
+    case 2048:  return 512;
+    case 4096:  return 256;
+    case 8192:  return 128;
+    case 16384: return 64;
+    case 32768: return 32;
+    case 65536: return 8;
+    default:    return 1;
+    }
+}
+
+static int fft_align_truncgroups_by_len(int sum, int n4)
+{
+    int k = fft_align_k_for_len(n4);
+    if (k < 1) k = 1;
+    int block = n4 / k;
+    if (block < 1) block = 1;
+    long long t = ((long long)sum + block - 1) / block * block;
+    if (t > n4) t = n4;
+    return (int)t;
+}
+
 integer integer::fftmul(const view&a,const view&b)
 {
     int m = (a.len+b.len+1) << 2, n = 256;
         while (n < m) { n <<= 1; }
         if (n > lenmax || n < 0) { std::fputs("fftmul", stdout); exit(0); }
         int n4 = n >> 2;
+        // Align to n4/k using the safe k selected for this FFT length.
+        int truncgroups = fft_align_truncgroups_by_len(a.len + b.len, n4);
+
         double* x0 = b15rrii(a, n), * y0;
         c2* xx = reinterpret_cast<c2*>(&x0[0]), * yy;
-        fft(xx, n4);
+        fft_trunc(xx, n4, truncgroups);
         const bool same = a.ptr == b.ptr && a.len == b.len;
-    const bool uselast=lastview.sign==n&&b.ptr==lastview.ptr&&b.len==lastview.len;
+        const bool uselast =
+            lastview.sign > 0 &&
+            b.ptr == lastview.ptr && b.len == lastview.len &&
+            (lastview.sign / 2 < truncgroups && truncgroups <= lastview.sign);
         if (same) { y0 = x0, yy = xx; }
-    else if(uselast){y0 = lasty, yy = reinterpret_cast<c2*>(&y0[0]);}
-        else { y0 = b15rrii(b, n), yy = reinterpret_cast<c2*>(&y0[0]); fft(yy, n4);}
-        middle(xx,yy,n4);
-    if(lastview.sign==0){lastview=b;lastview.sign=n;lasty=y0;}
+        else if (uselast) { y0 = lasty, yy = reinterpret_cast<c2*>(&y0[0]); }
+        else { y0 = b15rrii(b, n), yy = reinterpret_cast<c2*>(&y0[0]); fft_trunc(yy, n4, truncgroups); }
+        middle(xx, yy, n4, truncgroups);
+    if(lastview.sign==0){lastview=b;lastview.sign=truncgroups;lasty=y0;}
         else if (!same&&!uselast) { delete[]y0; }
-        ifft(xx, n4);
+        ifft_trunc(xx, n4, truncgroups);
         integer c;
         c.num.reserve(m=a.len + b.len + 1);
         c.sign = a.sign * b.sign;
         ll k = 0;
-        for (int i = 0; i < m; i++)
+        for (int i = 0; i < m && i < truncgroups; i++)
         {
                 ll t = (ll)(xx[i].r.a + 0.5) + k;
                 ll pre = t & Fmask;
@@ -1507,6 +1688,10 @@ integer integer::nttmul(const view&a,const view&b)
 		if(!same){b15rrii(y+i,mlog2,yyy);fft(yyy,n4);}
 		for(int i=0;i<n4;i++){xxx[i]=xxx[i].mul(yyy[i]);}
 		ifft(xxx,n4);
+		{
+			double inv = 0.5 / n4;
+			for (int ii = 0; ii < n4; ii++) xxx[ii] = xxx[ii].mul(inv);
+		}
 		int index,j=0,ilog2=0;u128 k=0;
 		for(int m2=m>>1;j<m2;j++)
 		{
