@@ -101,8 +101,10 @@ extern cd tb[log2lenmax];
 // 自由函数
 std::vector<double> table(int f);
 void fft(c2* x, int n);
+void fft_trunc(c2* x, int n, int trunc);
 void ifft(c2* x, int n);
-void middle(c2* xx, c2* yy, int n4);
+void middle(c2* xx, c2* yy, int n4, int trunc = -1);
+void ifft_trunc(c2* x, int n, int t);
 constexpr u128 dot4(const ll* a, const ll* b)
 {
     return (u128)a[0] * b[0]
@@ -431,6 +433,12 @@ public:
     floatb calpower(int n,int l)const;
     floatb calroot(int n,int l)const;
     bool absbigger(const floatb&b,bool equal)const;
+    floatb operator-()const
+    {
+        floatb a=*this;
+        a.NUM.sign*=-1;
+        return a;
+    }
     expr operator+(const expr& b) const;  
     expr operator-(const expr& b) const;   
     expr operator*(const expr& b) const;  
