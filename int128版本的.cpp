@@ -434,7 +434,7 @@ void integer::quotient(const view& a, const view& b, integer& now)
 	{
 		u128 ibnum = ((((u128)now.num.back() << Blen) + now.num[ln - 2]) << m_5) + (((u128)now.num[ln - 3] << m) >> (Blen - 5));
 		u128 ibrem;
-		ll q = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
+		ll q = std::min((ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem),Bmask);
 		if (!q) { continue; }
 		ll*start=now.num.data()+t;
 		i128 k = 0;
@@ -474,7 +474,7 @@ void integer::div_short(ll*anum,int alen,const ll*bnum,int blen,integer&q,int qs
 	{
 		u128 ibnum = ((((u128)anum[blen+qindex] << Blen) + anum[blen+qindex-1]) << 5) + (((u128)anum[blen+qindex-2]) >> (Blen - 5));
 		u128 ibrem;
-		ll q1 = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
+		ll q1 = std::min((ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem), Bmask);
 		if(!q1){continue;}
 		ll*start=anum+qindex;
 		i128 k=0;
@@ -4303,7 +4303,7 @@ void floatb::quotient(const integer::view& a, const integer::view& b,int l,int a
         u128 ibnum = ((((u128)floatbtmp.num.back() << Blen) + floatbtmp.num[ln - 2]) << m_5)
                 + (((u128)floatbtmp.num[ln - 3] << m) >> (Blen - 5));
         u128 ibrem;
-        ll q = (ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem);
+        ll q = std::min((ll)ib_divrem_preinv(ibnum, bb, bbinv, &ibrem), Bmask);
         if (!q) { continue; }
         ll* start = floatbtmp.num.data();
         i128 k = 0;
