@@ -531,3 +531,6 @@ floatb ftan(const floatb&a);
 #endif
 
 #endif
+//g++ -O2 a.cpp -L. -lintegerb -I D:\mingw64download\mingw64\include -L D:\mingw64download\mingw64\lib -lgmp -lgmpxx -o a.exe
+//g++ -O2 a.cpp -ID:/mycpp/third_party/mpfr/include -LD:/mycpp/third_party/mpfr/lib -lmpfr -I D:\mingw64download\mingw64\include -L D:\mingw64download\mingw64\lib -lgmp -lgmpxx -static -o a.exe
+//对比用命令
