@@ -1,4 +1,5 @@
 #include "integerb.h"
+#include <cstring>
 // ================= fast fixed-divisor division =================
 // For a fixed positive divisor d we precompute inv = floor((2^128-1)/d) once.
 // Then  q' = high128(n*inv)  satisfies  floor(n/d)-1 <= q' <= floor(n/d),
@@ -25,7 +26,7 @@ static inline u128 ib_divrem_preinv(u128 n, u128 d, u128 inv, u128* rem)
 	*rem = r;
 	return q;
 }
-
+//这种注释详尽的小配件都是让ai写的
 /* 读一个空白分隔的 token（语义同 std::cin >> s）：无长度上限、无额外拷贝、无静态状态。
    逐字符读，纯标准库；若追求极致可把 std::getc 换成 _getc_nolock / getc_unlocked。 */
 static bool ib_read_token(std::string& s)
@@ -138,6 +139,21 @@ std::vector<cd> unit = []() {
 cd tb[log2lenmax];
 integer::view integer::lastview;
 double* integer::lasty;
+constexpr int fftpre_log2 = (13 < log2lenmax) ? 13 : log2lenmax;
+constexpr int fftpre_max = 1 << fftpre_log2;
+alignas(64) static double ib_fft_xbuf[fftpre_max];
+alignas(64) static double ib_fft_ybuf[fftpre_max];
+static void ib_fft_fill(const integer::view& a, int n, double* y)
+{
+    std::memset(y, 0, (size_t)n * sizeof(double));
+    for (int i = 0; i < a.len; i++)
+    {
+        y[4 * i] = a.ptr[i] & Fmask;
+        y[4 * i + 1] = (a.ptr[i] >> (2 * Flen)) & Fmask;
+        y[4 * i + 2] = (a.ptr[i] >> Flen) & Fmask;
+        y[4 * i + 3] = a.ptr[i] >> (3 * Flen);
+    }
+}
 // ============ c2 的成员函数 ============
 
 void c2::first(const c2& y)
@@ -1546,20 +1562,31 @@ integer integer::fftmul(const view&a,const view&b)
         // Align to n4/k using the safe k selected for this FFT length.
         int truncgroups = fft_align_truncgroups_by_len(a.len + b.len, n4);
 
-        double* x0 = b15rrii(a, n), * y0;
-        c2* xx = reinterpret_cast<c2*>(&x0[0]), * yy;
-        fft_trunc(xx, n4, truncgroups);
         const bool same = a.ptr == b.ptr && a.len == b.len;
         const bool uselast =
             lastview.sign > 0 &&
             b.ptr == lastview.ptr && b.len == lastview.len &&
             (lastview.sign / 2 < truncgroups && truncgroups <= lastview.sign);
+        const bool cache_now = (lastview.sign == 0);
+        const bool use_pre = (n <= fftpre_max);
+        double* y0;
+        double* x0;
+        if (!use_pre || (cache_now && same)) { x0 = b15rrii(a, n); }
+        else { x0 = ib_fft_xbuf; ib_fft_fill(a, n, x0); }
+        c2* xx = reinterpret_cast<c2*>(&x0[0]), * yy;
+        fft_trunc(xx, n4, truncgroups);
         if (same) { y0 = x0, yy = xx; }
         else if (uselast) { y0 = lasty, yy = reinterpret_cast<c2*>(&y0[0]); }
-        else { y0 = b15rrii(b, n), yy = reinterpret_cast<c2*>(&y0[0]); fft_trunc(yy, n4, truncgroups); }
+        else {
+            if (!use_pre || cache_now) { y0 = b15rrii(b, n); }
+            else { y0 = ib_fft_ybuf; ib_fft_fill(b, n, y0); }
+            yy = reinterpret_cast<c2*>(&y0[0]); fft_trunc(yy, n4, truncgroups);
+        }
         middle(xx, yy, n4, truncgroups);
     if(lastview.sign==0){lastview=b;lastview.sign=truncgroups;lasty=y0;}
-        else if (!same&&!uselast) { delete[]y0; }
+        else if (!same&&!uselast) {
+            if (!use_pre) { delete[]y0; }
+        }
         ifft_trunc(xx, n4, truncgroups);
         integer c;
         c.num.reserve(m=a.len + b.len + 1);
@@ -1580,7 +1607,7 @@ integer integer::fftmul(const view&a,const view&b)
                 k = t >> Flen;
                 c.num.push_back(pre + (pre1 << Flen) + (pre2 << (2 * Flen)) + ((t & Fmask) << (3 * Flen)));
         }
-        delete[]x0;
+        if (!use_pre && !(same && cache_now)) delete[]x0;
         while (c.num.size() > 1 && c.num.back() == 0) c.num.pop_back();
         return c;
 }
@@ -1981,7 +2008,7 @@ integer integer::div_newton(const view& a, const view& b, integer& r,int bzero,b
 	bool wantq=bzero<0||eps;
 	if(bzero<0){bzero=0;}
 	int la = a.len, lb = b.len+bzero;
-	int n =std::min(24.0, la*1.0 / lb+0.2);
+	int n =std::min(24.0, la*1.0 / lb+1.5);
 	int l = (la - lb) / n + 3,l0=(la - lb) / (n+1) + 3;
 	while (l >= 512) { l >>= 1;l0>>=1;}
 	if(l>255&&l0<256){n++;}
@@ -2042,19 +2069,19 @@ integer integer::div_bz(const view& a, const view& b, integer& r)
 	r.mul2pow(m);
 	if(r.num.size()==a.len){r.num.push_back(0);}
 	integer bb=b;bb.mul2pow(m);
-	int bblen=bb.num.size(),bblen2=bblen<<1;
+	int bblen=bb.num.size(),bblen2=bblen*3/2;
 	integer q;q.num.resize(r.num.size()-bblen+1);
 	int i=r.num.size()-bblen2;
 	while(i>-1)
 	{
-		div_4n_2n(r.num.data()+i,bblen2,bb.num.data(),bblen,q,i);
-		i-=bblen;
+		div_3n_2n(r.num.data()+i,bblen2,bb.num.data(),bblen,q,i);
+		i-=bblen2-bblen;
 		int j=i;
 		while(j+bblen2>0&&r.num[j+bblen2-1]==0){j--;}
 		if(i!=j){i=j+(r.num[j+bblen2-1]>=bb.num.back());}
 	}
 	i+=bblen2;
-	if(i){div_4n_2n(r.num.data(),i,bb.num.data(),bblen,q,0);}
+	if(i){div_3n_2n(r.num.data(),i,bb.num.data(),bblen,q,0);}
 	r.num.resize(bblen);
 	while(r.num.size()>1&&r.num.back()==0){r.num.pop_back();}
 	while(q.num.size()>1&&q.num.back()==0){q.num.pop_back();}
@@ -2069,11 +2096,23 @@ integer integer::divide(const view& a, const view& b, integer& r, bool wantq)
     int la = a.len, lb = b.len;
     if (la < lb) { r = a; return 0; }
     float f = (float)la / lb;
-    if (la > 150 && lb > 50 && (la - lb > 80 || f > 3))
+    int qlen = la - lb;
+    if (lb > 20)
     {
-        if (lb < 1000 - f * 75 && f < 2.6) { return div_bz(a, b, r); }
-        if (wantq) { return div_newton(a, b, r,-1); }
-        else       { return div_newton(a, b, r); }
+        if (f < 2.6f)
+        {
+            if (qlen >= 1024)
+            {
+                if (wantq) return div_newton(a, b, r, -1);
+                else       return div_newton(a, b, r);
+            }
+            if (qlen >= 28) { return div_bz(a, b, r); }
+        }
+        else if (qlen > 80)
+        {
+            if (wantq) return div_newton(a, b, r, -1);
+            else       return div_newton(a, b, r);
+        }
     }
     if (wantq) { return div_native<true>(a, b, r); }
     else       { return div_native<false>(a, b, r); }
@@ -5070,20 +5109,15 @@ public:
     }
     static void divsmall(fx t, ll d) {
         if (d == 1) return;
-        ull inv = (ull)(((u128)1 << 64) / (ull)d);
-        ull rem = 0;
-        const ull m30 = (1ULL << 30) - 1;
+        u128 den = (u128)(ull)d;
+        u128 inv = (u128)(-1) / den;
+        u128 rem = 0;
         for (int i = E + 1; i >= 0; i--) {
-            ull cur = (rem << 30) | ((ull)t[i] >> 30);
-            ull qh = (ull)(((u128)cur * inv) >> 64);
-            ull r = cur - qh * (ull)d;
-            if (r >= (ull)d) { qh++; r -= (ull)d; }
-            cur = (r << 30) | ((ull)t[i] & m30);
-            ull ql = (ull)(((u128)cur * inv) >> 64);
-            r = cur - ql * (ull)d;
-            if (r >= (ull)d) { ql++; r -= (ull)d; }
-            rem = r;
-            t[i] = (ll)((qh << 30) | ql);
+            u128 cur = (rem << Blen) + (ull)t[i];
+            u128 nr;
+            u128 q = ib_divrem_preinv(cur, den, inv, &nr);
+            rem = nr;
+            t[i] = (ll)q;
         }
     }
     static void from_floatb(fx v, const floatb& f) {
