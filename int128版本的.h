@@ -151,6 +151,8 @@ public:
             sign = x.sign;
         }
     };
+    template<bool add,bool sub>
+    static void transform2_fermat(ll*a, ll*b, int m);
 private:
     static view lastview;
     static double*lasty;
@@ -162,8 +164,6 @@ private:
     static void div_4n_2n(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
     static bool qlen_overflow(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
     static void div_3n_2n(ll*anum, int alen, const ll*bnum, int blen, integer&q, int qstart);
-    template<bool add,bool sub>
-    static void transform2_fermat(ll*a, ll*b, int m);
     static void neg_fermat(ll*a, ll*out, int m);
     static void mulBasepowmod_fermat(ll*a, int q, int r, int m, ll*tmp);
     static void mod_fermat(ll*in, ll*out, int m, int lb);
@@ -179,6 +179,12 @@ private:
     static void endcatch();
     static integer sqrtsmall(const integer::view&n,integer&res,bool needres);
     static integer sqrtdc(const integer::view&n,integer&res,bool needres);
+    friend void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2);
+    friend integer mul_mod_basemadd1core(const view& a, const view& b, int mlog2);
+    friend integer mul_underm(const view& a, const view& b,
+                              ll* ref, int m, int len);
+    friend integer mul_known_high_ref(const view& a, const view& b,
+                                      const view& ref, int m, int need);
 public:
     int sign = 1;
     std::vector<ll, intpool_alloc> num;
@@ -231,6 +237,12 @@ public:
     void addsmall(int n);
     static void mul_core(std::vector<integer>& level, int& zeros);
 };
+void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2);
+integer mul_mod_basemadd1core(const integer::view& a, const integer::view& b, int mlog2);
+integer mul_underm(const integer::view& a, const integer::view& b,
+                   ll* ref, int m, int len);
+integer mul_known_high_ref(const integer::view& a, const integer::view& b,
+                           const integer::view& ref, int m, int need = 1 << 30);
 integer power(const integer& b, const integer& c);// ===== shulun mapped section =====
 #if  shulun>0
 integer C_core(int e, int s, int e_s, int& zeros);
