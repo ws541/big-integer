@@ -139,8 +139,8 @@ std::vector<cd> unit = []() {
 cd tb[log2lenmax];
 integer::view integer::lastview;
 double* integer::lasty;
-constexpr int fftpre_log2 = (13 < log2lenmax) ? 13 : log2lenmax;
-constexpr int fftpre_max = 1 << fftpre_log2;
+constexpr int nttmul_max_mlog2 = (14 < log2lenmax - 1) ? 14 : (log2lenmax - 1);
+constexpr int fftpre_max = 1 << (nttmul_max_mlog2 + 2);
 alignas(64) static double ib_fft_xbuf[fftpre_max];
 alignas(64) static double ib_fft_ybuf[fftpre_max];
 static void ib_fft_fill(const integer::view& a, int n, double* y)
@@ -1684,7 +1684,7 @@ integer integer::nttmul(const view&a,const view&b)
 {
 	int l=a.len+b.len;
 	if(l>>26){std::fputs("nttmul reject", stdout);exit(0);}
-	int mlog2=std::min(log2lenmax-1,14),m=1<<mlog2,lenlog2=1;
+	int mlog2=nttmul_max_mlog2,m=1<<mlog2,lenlog2=1;
 	while(m>=l&&m>8){m>>=1;mlog2--;}
 	int k=(m>>1)-1;
 	while(l>(k<<lenlog2))
@@ -1700,95 +1700,14 @@ integer integer::nttmul(const view&a,const view&b)
 	if(same){y=x;}
 	else{y=mk(b,k,m,len);ntt_dfs(y,mlog2,lenlog2,tmp);}
 	int t=std::min((l+k-1)/k,len);
-	int n=m<<2,n4=n>>2;
-	double*xx=new double[n],*yy;
-	c2*xxx=reinterpret_cast<c2*>(&xx[0]),*yyy;
-	if(same){yy=xx,yyy=xxx;}
-	else{yy=new double[n];yyy=reinterpret_cast<c2*>(&yy[0]);}
 	// 点乘只算前 t 个点值（原为 len 个）
 	for(int i=0,gap=m+1,end=gap*t;i<end;i+=gap)
 	{
-		if(y[i+m]){neg_fermat(x+i,x+i,m);continue;}
-		if(x[i+m]){neg_fermat(y+i,x+i,m);continue;}
-		b15rrii(x+i,mlog2,xxx);
-		fft(xxx,n4);
-		if(!same){b15rrii(y+i,mlog2,yyy);fft(yyy,n4);}
-		for(int i=0;i<n4;i++){xxx[i]=xxx[i].mul(yyy[i]);}
-		ifft(xxx,n4);
-		{
-			double inv = 0.5 / n4;
-			for (int ii = 0; ii < n4; ii++) xxx[ii] = xxx[ii].mul(inv);
-		}
-		int index,j=0,ilog2=0;u128 k=0;
-		for(int m2=m>>1;j<m2;j++)
-		{
-			cd w=Wi(4*j,index,ilog2,mlog2);
-			xxx[2*j]=xxx[2*j].mul(c2(w,Wi(4*j+1,index,ilog2,mlog2)));
-			w=Wi(4*j+2,index,ilog2,mlog2);
-			xxx[2*j+1]=xxx[2*j+1].mul(c2(w,Wi(4*j+3,index,ilog2,mlog2)));
-		}
-		for(j=0;j<n4;j+=2)
-		{
-			ll t=(ll)(std::llround(xxx[j].r.a)+k);
-			ll pre=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j].r.b)+k;
-			ll pre1=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j+1].r.a)+k;
-			ll pre2=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j+1].r.b)+k;
-			k=t>>Flen;
-			x[i+(j>>1)]=pre+(pre1<<Flen)+(pre2<<(2*Flen))+((t&Fmask)<<(3*Flen));
-		}
-		for(j=0;j<n4;j+=2)
-		{
-			ll t=(ll)(std::llround(xxx[j].i.a)+k);
-			ll pre=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j].i.b)+k;
-			ll pre1=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j+1].i.a)+k;
-			ll pre2=t&Fmask;
-			k=t>>Flen;
-			t=std::llround(xxx[j+1].i.b)+k;
-			k=t>>Flen;
-			x[i+(j>>1)+(m>>1)]=pre+(pre1<<Flen)+(pre2<<(2*Flen))+((t&Fmask)<<(3*Flen));
-		}
-		x[i+m]=0;
-		ll carry=-(ll)k;
-		for(j=0;j<m&&carry;j++)
-		{
-			carry+=x[i+j];
-			x[i+j]=carry&Bmask;
-			carry>>=Blen;
-		}
-		if(j==m)
-		{
-			if(carry>0)
-			{
-				for(j=0;j<m&&x[i+j]==0;j++);
-				if(j!=m)
-				{
-					for(int t=0;t<j;t++){x[i+t]=Bmask;}
-					x[i+j]--;
-				}
-				else{x[i+m]=1;}
-			}
-			else
-			{
-				for(j=0;j<m&&x[i+j]==Bmask;j++);
-				for(int t=0;t<j;t++){x[i+t]=0;}
-				x[i+j]++;
-			}
-		}
+		mul_mod_basemadd1core(x,y,i,mlog2);
 	}
 	// intt_trunc 假定 a_j=0 (j>=t)：把 [t,len) 的点值清零
 	for(int i=(m+1)*t;i<(m+1)*len;i++){x[i]=0;}
-	delete[]xx;
-	if(!same){delete[]yy;delete[]y;}
+	if(!same){delete[]y;}
 	// 截断逆变换：只还原前 t 个系数（原为 intt_dfs + 全部 invlen）
 	intt_trunc(x,mlog2,lenlog2,t,tmp);
 	invlen_fermat(x,mlog2,lenlog2,t,tmp);
@@ -1816,6 +1735,368 @@ integer integer::nttmul(const view&a,const view&b)
 	return c;
 }
 
+// ============ mul_mod_basemadd1core ============
+// Pointwise multiplication in Z/(Base^m+1), extracted from nttmul.
+//
+// x and y point to canonical m+1-limb residues modulo Base^m+1; the result is
+// written back to x.  If x == y the second b15rrii/fft is skipped.
+void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2)
+{
+    x += istart;
+    y += istart;
+    if (mlog2 < 1 || mlog2 > log2lenmax - 1)
+    {
+        std::fputs("mul_mod_basemadd1core mlog2", stdout);
+        exit(0);
+    }
+
+    const int m = 1 << mlog2;
+    const int n4 = m;
+    const int n = m << 2;
+
+    // The caller's representation uses x[m] != 0 for the residue -1.
+    if (y[m]) { integer::neg_fermat(x, x, m); return; }
+    if (x[m]) { integer::neg_fermat(y, x, m); return; }
+
+    const bool same = (x == y);
+
+    // nttmul's maximum m is covered by the preallocated buffers. Larger
+    // external kernels allocate their scratch buffers directly.
+    double* xx;
+    double* yy;
+    bool own = false;
+    if (n <= fftpre_max)
+    {
+        xx = ib_fft_xbuf;
+        yy = same ? xx : ib_fft_ybuf;
+    }
+    else
+    {
+        xx = new double[n];
+        yy = same ? xx : new double[n];
+        own = true;
+    }
+    c2* xxx = reinterpret_cast<c2*>(&xx[0]);
+    c2* yyy = reinterpret_cast<c2*>(&yy[0]);
+
+    integer::b15rrii(x, mlog2, xxx);
+    fft(xxx, n4);
+    if (!same)
+    {
+        integer::b15rrii(y, mlog2, yyy);
+        fft(yyy, n4);
+    }
+    for (int i = 0; i < n4; i++) { xxx[i] = xxx[i].mul(yyy[i]); }
+    ifft(xxx, n4);
+    {
+        const double inv = 0.5 / n4;
+        for (int i = 0; i < n4; i++) xxx[i] = xxx[i].mul(inv);
+    }
+
+    int index, j = 0, ilog2 = 0;
+    u128 k = 0;
+    for (int m2 = m >> 1; j < m2; j++)
+    {
+        cd w = integer::Wi(4 * j, index, ilog2, mlog2);
+        xxx[2 * j] = xxx[2 * j].mul(c2(w, integer::Wi(4 * j + 1, index, ilog2, mlog2)));
+        w = integer::Wi(4 * j + 2, index, ilog2, mlog2);
+        xxx[2 * j + 1] = xxx[2 * j + 1].mul(c2(w, integer::Wi(4 * j + 3, index, ilog2, mlog2)));
+    }
+
+    for (j = 0; j < n4; j += 2)
+    {
+        ll t = (ll)(std::llround(xxx[j].r.a) + k);
+        ll pre = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j].r.b) + k;
+        ll pre1 = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j + 1].r.a) + k;
+        ll pre2 = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j + 1].r.b) + k;
+        k = t >> Flen;
+        x[j >> 1] = pre + (pre1 << Flen) + (pre2 << (2 * Flen)) + ((t & Fmask) << (3 * Flen));
+    }
+    for (j = 0; j < n4; j += 2)
+    {
+        ll t = (ll)(std::llround(xxx[j].i.a) + k);
+        ll pre = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j].i.b) + k;
+        ll pre1 = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j + 1].i.a) + k;
+        ll pre2 = t & Fmask;
+        k = t >> Flen;
+        t = std::llround(xxx[j + 1].i.b) + k;
+        k = t >> Flen;
+        x[(j >> 1) + (m >> 1)] = pre + (pre1 << Flen) + (pre2 << (2 * Flen)) + ((t & Fmask) << (3 * Flen));
+    }
+
+    x[m] = 0;
+    ll carry = -(ll)k;
+    for (j = 0; j < m && carry; j++)
+    {
+        carry += x[j];
+        x[j] = carry & Bmask;
+        carry >>= Blen;
+    }
+    if (j == m)
+    {
+        if (carry > 0)
+        {
+            for (j = 0; j < m && x[j] == 0; j++);
+            if (j != m)
+            {
+                for (int t = 0; t < j; t++) { x[t] = Bmask; }
+                x[j]--;
+            }
+            else { x[m] = 1; }
+        }
+        else
+        {
+            for (j = 0; j < m && x[j] == Bmask; j++);
+            for (int t = 0; t < j; t++) { x[t] = 0; }
+            x[j]++;
+        }
+    }
+
+    if (own)
+    {
+        delete[] xx;
+        if (!same) delete[] yy;
+    }
+}
+
+// Returns a signed representative: sign = a.sign * b.sign, and the magnitude is
+// (|a| * |b|) mod (Base^m+1) in the canonical [0, Base^m] form.
+// a and b are already reduced inputs, so their lengths must be <= m.
+integer mul_mod_basemadd1core(const integer::view& a, const integer::view& b, int mlog2)
+{
+    if (mlog2 < 1 || mlog2 > log2lenmax - 1)
+    {
+        std::fputs("mul_mod_basemadd1core mlog2", stdout);
+        exit(0);
+    }
+    const int m = 1 << mlog2;
+    if (a.len <= 0 || b.len <= 0 || a.len > m || b.len > m)
+    {
+        std::fputs("mul_mod_basemadd1core len", stdout);
+        exit(0);
+    }
+
+    std::vector<ll> x(m + 1, 0);
+    for (int i = 0; i < a.len; i++) x[i] = a.ptr[i];
+
+    const bool same = (a.ptr == b.ptr && a.len == b.len);
+    std::vector<ll> y;
+    if (!same)
+    {
+        y.assign(m + 1, 0);
+        for (int i = 0; i < b.len; i++) y[i] = b.ptr[i];
+    }
+
+    mul_mod_basemadd1core(x.data(), same ? x.data() : y.data(), 0, mlog2);
+
+    integer c;
+    c.sign = a.sign * b.sign;
+    c.num.assign(x.begin(), x.end());
+    while (c.num.size() > 1 && c.num.back() == 0) c.num.pop_back();
+    if (c.num.size() == 1 && c.num[0] == 0) c.sign = 1;
+    return c;
+}
+
+// Decide whether the mod-B^m+1 FFT kernel is worth using.
+// sum >= lenmaxdiv4 means operator* has already left fftmul;
+// otherwise the direct fft must be at least twice the kernel size.
+static bool use_fftmod(int la, int lb, int mlog2)
+{
+    int sum = la + lb;
+    return sum >= lenmaxdiv4 || (sum >> mlog2) >= 2;
+}
+
+// a*b = ref*Base^m + low.  ref is the given high part (len limbs, with
+// ref < Base^(m-1) as the caller's precondition).  Compute the low part:
+//   (a*b) mod (Base^m+1) == low - ref (mod Base^m+1)
+//   low == (low - ref) + ref (mod Base^m+1)
+// Since low < Base^m, the canonical residue is low itself.
+integer mul_underm(const integer::view& a, const integer::view& b,
+                   ll* ref, int m, int len)
+{
+    if (m < 2 || (m & (m - 1)) || m > (1 << (log2lenmax - 1)) ||
+        a.len <= 0 || b.len <= 0 || a.len > m || b.len > m ||
+        len <= 0 || len > m || a.sign * b.sign < 0)
+    {
+        std::fputs("mul_underm arg", stdout);
+        exit(0);
+    }
+    if (len == m && ref[m - 1] != 0)
+    {
+        std::fputs("mul_underm ref", stdout);
+        exit(0);
+    }
+    int mlog2 = 0;
+    while ((1 << mlog2) < m) mlog2++;
+
+    // Small-scale path: only the low m limbs are needed, so use the multiply
+    // window [0,m) directly.
+    if (std::min(a.len, b.len) < 200)
+    {
+        integer::view av = a, bv = b;
+        if (av.len < bv.len) std::swap(av, bv);
+        integer low = integer::multiply(av.ptr, av.len, bv.ptr, bv.len, 1, 0, m);
+        low.num.resize(m, 0);
+        while (low.num.size() > 1 && low.num.back() == 0) low.num.pop_back();
+        low.sign = 1;
+        return low;
+    }
+
+    // The wrapper checks a.len, b.len <= m.  The decomposition below assumes
+    // a nonnegative product (a.sign and b.sign have the same sign).
+    integer r = mul_mod_basemadd1core(a, b, mlog2);
+
+    // sum = r + ref; both are < Base^m+1, so sum < 2*(Base^m+1).
+    std::vector<ll> sum(m + 2, 0);
+    for (int i = 0; i < (int)r.num.size() && i <= m; i++) sum[i] = r.num[i];
+    ll carry = 0;
+    for (int i = 0; i <= m; i++)
+    {
+        const ll ri = ((i < len) ? ref[i] : 0);
+        const ll v = sum[i] + ri + carry;
+        sum[i] = v & Bmask;
+        carry = v >> Blen;
+    }
+
+    // Base^m+1 has limbs [1, 0, ..., 0, 1].  Since sum < 2*(Base^m+1),
+    // at most one subtraction is needed.
+    bool ge = sum[m] > 1;
+    if (sum[m] == 1)
+    {
+        for (int i = 0; i < m && !ge; i++) ge = (sum[i] != 0);
+    }
+    if (ge)
+    {
+        sum[m]--;
+        ll borrow = 1;
+        for (int i = 0; i <= m; i++)
+        {
+            ll t = sum[i] - borrow;
+            borrow = (t < 0);
+            if (borrow) t += Base;
+            sum[i] = t;
+        }
+    }
+    if (sum[m] != 0)
+    {
+        std::fputs("mul_underm low", stdout);
+        exit(0);
+    }
+
+    integer low;
+    low.sign = 1;
+    low.num.assign(sum.begin(), sum.begin() + m);
+    while (low.num.size() > 1 && low.num.back() == 0) low.num.pop_back();
+    return low;
+}
+
+// Complete a*b using the already-trusted high part ref; ref[0] is limb m.
+integer mul_known_high_ref(const integer::view& a, const integer::view& b,
+                           const integer::view& ref, int m, int need)
+{
+    if (m < 0)
+    {
+        std::fputs("mul_known_high_ref m", stdout);
+        exit(0);
+    }
+
+    const bool use_multiply = std::min(a.len, b.len) < 200;
+    const int mult_start = std::max(0, a.len + b.len - need - 3);
+
+    const ll* rp = ref.ptr;
+    int rlen = ref.len;
+    int start = m;
+    while (rlen > 0 && (rp[0] == 0 || rp[0] == Bmask))
+    {
+        rp++;
+        rlen--;
+        start++;
+    }
+    if (rlen > 0)
+    {
+        rp++;
+        rlen--;
+        start++;
+    }
+
+    int split = 2, split_log2 = 1;
+    const int split_max = 1 << (log2lenmax - 1);
+    while (split < start && split < split_max)
+    {
+        split <<= 1;
+        split_log2++;
+    }
+    const int drop = split - start;
+    const int nleft = rlen - drop;
+    if (rlen <= 0 || split < 16 || split < start || nleft <= 0 ||
+        a.len > split || b.len > split || nleft > split ||
+        (nleft == split && rp[drop + nleft - 1] != 0) ||
+        (use_multiply && mult_start >= split) ||
+        (!use_multiply && !use_fftmod(a.len, b.len, split_log2)))
+    {
+        return integer::karamul(a, b, mult_start);
+    }
+    rp += drop;
+    rlen = nleft;
+
+    integer low;
+    std::vector<ll> high;
+    const ll* hp = rp;
+    if (use_multiply)
+    {
+        integer::view av = a, bv = b;
+        if (av.len < bv.len) std::swap(av, bv);
+        integer band = integer::multiply(av.ptr, av.len, bv.ptr, bv.len,
+                                         1, mult_start, split + 1);
+        ll delta = rp[0] - (split < (int)band.num.size() ? band.num[split] : 0);
+        if (delta < 0) delta += Base;
+        high.assign(rp, rp + rlen);
+        if (delta)
+        {
+            ll t = high[0] - delta;
+            ll borrow = (t < 0);
+            high[0] = borrow ? t + Base : t;
+            for (int i = 1; i < rlen && borrow; i++)
+            {
+                t = high[i] - borrow;
+                borrow = (t < 0);
+                high[i] = borrow ? t + Base : t;
+            }
+        }
+        hp = high.data();
+        low = std::move(band);
+    }
+    else
+    {
+        low = mul_underm(a, b, const_cast<ll*>(rp), split, rlen);
+    }
+
+    integer c;
+    c.sign = a.sign * b.sign;
+    c.num.resize(split + rlen);
+    for (int i = 0; i < split; i++)
+    {
+        c.num[i] = (i < (int)low.num.size()) ? low.num[i] : 0;
+    }
+    for (int i = 0; i < rlen; i++)
+    {
+        c.num[split + i] = hp[i];
+    }
+    while (c.num.size() > 1 && c.num.back() == 0) c.num.pop_back();
+    if (c.num.size() == 1 && c.num[0] == 0) c.sign = 1;
+    return c;
+}
+
 // ============ reciprocal / isqrt / root / shiftpow / div_newton / div_bz / divide ============
 
 integer integer::reciprocal(const view& n,int l)
@@ -1834,7 +2115,23 @@ integer integer::reciprocal(const view& n,int l)
 		int need = xt.num.size() + k + 2;
 		b = 0;
 		tmp = shiftmul(xt, xt, need, b);
-		tmp = shiftmul(n, tmp, need, b);
+
+		// Expand the second shiftmul so that its b offset is known before the
+		// product.  The product T = (n>>b1)*(tmp>>b2) satisfies
+		// T >> (t-b) ~= xt; use that known high part with mul_known_high.
+		const int b1 = std::max(0, n.len - need);
+		const int b2 = std::max(0, (int)tmp.num.size() - need);
+		b += b1 + b2;
+		const int m = t - b;
+		if (m <= 0)
+		{
+			std::fputs("reciprocal m", stdout);
+			exit(0);
+		}
+		view nshift(n, b1);
+		view tshift(tmp, b2);
+		tmp = mul_known_high_ref(nshift, tshift, view(xt), m, need);
+
 		xt = (xt + xt).shift(k);
 		view tmpview(tmp, -(b + k - t));
 		abssub(xt.num.data(), xt.num.size(), tmpview.ptr, tmpview.len);
@@ -2741,23 +3038,86 @@ integer mont::out(const integer& x)
 	if(!x.num.back()){return 0;}
 	integer tmp = integer::karamul(fastmod(x), a,0,m);
 	integer::view tmpview=fastmod(tmp);
-	integer u=integer::karamul(p, tmpview,std::max(0,m-4));
+	integer u;
 	int carry=0;
-	if(m>4&&karamulchoosemultiply(p,tmpview))
+	if(karamulchoosemultiply(p,tmpview))
 	{
-		bool add1=0;
-		for(int i=0,end=std::min((int)x.num.size(),m-1);i<end;i++){add1|=x.num[i]!=0;}
-		ll shouldbe=(Base-add1-(x.num.size()<m?0:x.num[m-1]))&Bmask;
-		if(u.num.size()>=m){carry=u.num[m-1]>shouldbe;}
-		//u(m-1)处来自低位量级eps=m*base^2/base^3=0,但是考虑全Bmask影响无法忽略eps=1
-		//u(m-1)+carry=shouldbe mod base,由eps=1得carry=0或者1 
-		//仅需修正u(m-1)=bmask,shouldbe=0情形,此时向上产生一个进位,判据u(m-1)>shouldbe
-		//其余情况不会向上进位
-		if(x.num.size()>=m){add1|=x.num[m-1]!=0;}
-		carry+=add1;
-		int end=m;
-		if(u.num.size()<=m){u.num.resize(1);end=1;}
-		for(int i=0;i<end;i++){u.num[i]=0;}
+		u=integer::karamul(p, tmpview,std::max(0,m-4));
+		if(m>4)
+		{
+			bool add1=0;
+			for(int i=0,end=std::min((int)x.num.size(),m-1);i<end;i++){add1|=x.num[i]!=0;}
+			ll shouldbe=(Base-add1-(x.num.size()<m?0:x.num[m-1]))&Bmask;
+			if(u.num.size()>=m){carry=u.num[m-1]>shouldbe;}
+			//u(m-1)处来自低位量级eps=m*base^2/base^3=0,但是考虑全Bmask影响无法忽略eps=1
+			//u(m-1)+carry=shouldbe mod base,由eps=1得carry=0或者1 
+			//仅需修正u(m-1)=bmask,shouldbe=0情形,此时向上产生一个进位,判据u(m-1)>shouldbe
+			//其余情况不会向上进位
+			if(x.num.size()>=m){add1|=x.num[m-1]!=0;}
+			carry+=add1;
+			int end=m;
+			if(u.num.size()<=m){u.num.resize(1);end=1;}
+			for(int i=0;i<end;i++){u.num[i]=0;}
+		}
+	}
+	else
+	{
+		int M=1,Mlog2=0;
+		while(M<m){M<<=1;Mlog2++;}
+		bool use_new=(Mlog2<=log2lenmax-1) &&
+			use_fftmod((int)p.num.size(),tmpview.len,Mlog2);
+		if(!use_new)
+		{
+			u=integer::karamul(p,tmpview,0);
+		}
+		else
+		{
+			// u = p*tmpview = a*B^m + b.  b is known from x+u == 0 mod B^m.
+			// r = u mod (B^M+1), a = (b-r)*B^(M-m) mod (B^M+1).
+			integer b;
+			b.sign=1;
+			b.num.resize(m,0);
+			bool nz=false;
+			for(int i=0;i<m;i++)
+			{
+				ll v=(i<(int)x.num.size())?x.num[i]:0;
+				b.num[i]=v;
+				nz|=v!=0;
+			}
+			if(nz)
+			{
+				for(int i=0;i<m;i++){b.num[i]=Bmask-b.num[i];}
+				for(int i=0;i<m;i++)
+				{
+					if(++b.num[i]<Base){break;}
+					b.num[i]=0;
+				}
+			}
+			while(b.num.size()>1&&b.num.back()==0){b.num.pop_back();}
+
+			u.sign=1;
+			u.num.assign(2*m,0);
+			for(int i=0;i<m;i++){u.num[i]=(i<(int)b.num.size())?b.num[i]:0;}
+
+			integer r=mul_mod_basemadd1core(integer::view(p),tmpview,Mlog2);
+			b.num.resize(M+1,0);
+			r.num.resize(M+1,0);
+			integer::transform2_fermat<false,true>(b.num.data(),r.num.data(),M);
+
+			const int L=M-m;
+			for(int i=0;i<=M;i++){b.num[i]=0;}
+			for(int i=0;i<=M;i++)
+			{
+				int j=i+L;
+				if(j>=M){b.num[j-M]=r.num[i];}
+			}
+			for(int i=M-L-1;i>=0;i--){r.num[i+L]=r.num[i];}
+			for(int i=0;i<L;i++){r.num[i]=0;}
+			r.num[M]=0;
+			integer::transform2_fermat<false,true>(r.num.data(),b.num.data(),M);
+			for(int i=0;i<m;i++){u.num[m+i]=b.num[i];}
+			while(u.num.size()>1&&u.num.back()==0){u.num.pop_back();}
+		}
 	}
 	integer t=x+u;
 	t.div2pow(m*Blen);
