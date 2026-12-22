@@ -1555,18 +1555,26 @@ static int fft_align_truncgroups_by_len(int sum, int n4)
 
 integer integer::fftmul(const view&a,const view&b)
 {
-    int m = (a.len+b.len+1) << 2, n = 256;
-        while (n < m) { n <<= 1; }
+    int m = (a.len+b.len+1) << 2, n = 256, lastfftlenlog2 = 8;
+        while (n < m) { n <<= 1; lastfftlenlog2++; }
         if (n > lenmax || n < 0) { std::fputs("fftmul", stdout); exit(0); }
         int n4 = n >> 2;
         // Align to n4/k using the safe k selected for this FFT length.
         int truncgroups = fft_align_truncgroups_by_len(a.len + b.len, n4);
 
+        // lastview.sign packs (lastfftlenlog2 << 22) + truncgroups.
+        int cached_trunc = -1, cached_lastfftlenlog2 = -1;
+        if (lastview.sign > 0)
+        {
+            cached_trunc = lastview.sign & ((1 << 22) - 1);
+            cached_lastfftlenlog2 = lastview.sign >> 22;
+        }
         const bool same = a.ptr == b.ptr && a.len == b.len;
         const bool uselast =
             lastview.sign > 0 &&
             b.ptr == lastview.ptr && b.len == lastview.len &&
-            (lastview.sign / 2 < truncgroups && truncgroups <= lastview.sign);
+            cached_lastfftlenlog2 == lastfftlenlog2 &&
+            (cached_trunc / 2 < truncgroups && truncgroups <= cached_trunc);
         const bool cache_now = (lastview.sign == 0);
         const bool use_pre = (n <= fftpre_max);
         double* y0;
@@ -1583,7 +1591,7 @@ integer integer::fftmul(const view&a,const view&b)
             yy = reinterpret_cast<c2*>(&y0[0]); fft_trunc(yy, n4, truncgroups);
         }
         middle(xx, yy, n4, truncgroups);
-    if(lastview.sign==0){lastview=b;lastview.sign=truncgroups;lasty=y0;}
+    if(lastview.sign==0){lastview=b;lastview.sign=(lastfftlenlog2 << 22) + truncgroups;lasty=y0;}
         else if (!same&&!uselast) {
             if (!use_pre) { delete[]y0; }
         }
