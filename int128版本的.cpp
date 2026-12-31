@@ -5359,11 +5359,11 @@ floatb mathb::ln_useagm(const floatb&a)
 	floatb ans=q.divide(agm(floatb(1,need),floatb(4,need).divide(b,need),need));
 	if(m){ans=floatb::addorsub(ans,floatb(m,l+2).multiply(getln2(l+2)),0);}
 	floatb flag;flag.NUM.num.push_back(Base>>1);flag.EXP=-1;
-	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&!ans.absbigger(integer(1),1)));
+	if(a.absbigger(integer(2),1)||(!a.absbigger(flag,1))){ans.setvalidlength(l-(strict&&l>1&&(ans.validlength()+ans.EXP<=0)));
 	}
 	else
 	{
-		ans.setvalidlength(floatb::addorsub(floatb(1,1<<30),a,0).validlength()+(!strict&&a.absbigger(integer(1),1)));
+		ans.setvalidlength(floatb::addorsub(floatb(1,1<<30),a,0).validlength()+(!strict&&(l+a.EXP>0)));
 	}
 	return  ans;
 }
@@ -5780,7 +5780,7 @@ floatb mathb::atan_usebs(const floatb&x)
         ans.setvalidlength(l);
     }
     else{ans=sum;}
-    if(flag){ans=floatb::addorsub(mathb::getpi(l).divide(floatb(2,l)),ans,0);if(l>1&&ans.EXP+ans.validlength()<1){l--;}}
+    if(flag){ans=floatb::addorsub(mathb::getpi(l).divide(floatb(2,l)),ans,0);if(strict&&l>1&&ans.EXP+ans.validlength()<1){l--;}}
     if(x.NUM.sign<0){ans.NUM.sign=-1;}
     ans.setvalidlength(--l);
     return ans;
@@ -5832,7 +5832,7 @@ floatb mathb::sincos_usebs(const floatb&x,bool returnsin,int l,floatb*another)//
 //s1量级u=b.exp+b.validlength,sneed=u-endexp;
 {
     floatb a;
-    int  h=mathb::mod_pidiv2(x,a);
+    int  h=mathb::mod_pidiv2(x.from(x.validlength()+(!strict&&x.EXP+x.validlength()>0)),a);
 	int  g;//x的象限0,1,2,3
 	if(a.NUM.sign<0){g=(h+3)&3;}
 	else{g=h;}
