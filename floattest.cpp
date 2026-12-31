@@ -16,7 +16,6 @@ floatb ftest_mpfr_type(floatb a)
     {
         a.setvalidlength(floatb::fblen+2);
         a=fsin(a);
-        a.setvalidlength(floatb::fblen);
         a=a*fb(100);
     }
     a.setvalidlength(floatb::fblen);
