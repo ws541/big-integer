@@ -33,8 +33,8 @@ g++ -O2 a.cpp -L. -lintegerb -o a.exe
 #include <cstdlib>
 #include <new>
 //#include<iostream>
-#define shulun 2
-#define fudian 2
+#define shulun 0
+#define fudian 0
 typedef long long ll;
 typedef unsigned long long ull;
 typedef __int128 i128;
@@ -179,8 +179,9 @@ private:
     static void endcatch();
     static integer sqrtsmall(const integer::view&n,integer&res,bool needres);
     static integer sqrtdc(const integer::view&n,integer&res,bool needres);
+    static integer shortquotient(const view& a, const view& b);
     friend void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2);
-    friend integer mul_mod_basemadd1core(const view& a, const view& b, int mlog2);
+    friend integer mul_mod_basemadd1(const view& a, const view& b, int mlog2);
     friend integer mul_underm(const view& a, const view& b,
                               ll* ref, int m, int len);
     friend integer mul_known_high_ref(const view& a, const view& b,
@@ -225,7 +226,7 @@ public:
     integer isqrt(bool floor = 1) const;
     integer root(int m, bool floor = 1,int zero=0) const;
     static integer shiftpow(const integer& x, int n, int need, int& b);
-    static integer div_newton(const view& a, const view& b, integer& r,int bzero=0,bool eps=0);
+    static integer div_newton(const view& a, const view& b, integer& r,bool wantq=0,bool eps=0);
     static integer div_bz(const view& a, const view& b, integer& r);
     static integer divide(const view& a, const view& b, integer& r,bool wantq=1);
     integer mod_positive(const integer& b) const;
@@ -238,7 +239,7 @@ public:
     static void mul_core(std::vector<integer>& level, int& zeros);
 };
 void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2);
-integer mul_mod_basemadd1core(const integer::view& a, const integer::view& b, int mlog2);
+integer mul_mod_basemadd1(const integer::view& a, const integer::view& b, int mlog2);
 integer mul_underm(const integer::view& a, const integer::view& b,
                    ll* ref, int m, int len);
 integer mul_known_high_ref(const integer::view& a, const integer::view& b,
@@ -475,7 +476,7 @@ static floatb mathbpi,mathbln2;
 public:
 static bool strict;
 //strict=1严格保证每次运算validlength在所有函数各种输入下满足倒数第二个有效位至多偏差1且极少出现
-//但是由于以limb为单位ln和exp可能每次激进多扔掉1limb,导致累积起来丢失不可忽视
+//但是由于以limb为单位可能每次激进多扔掉1limb,导致累积起来丢失不可忽视
 //默认=0
 struct bst
 {

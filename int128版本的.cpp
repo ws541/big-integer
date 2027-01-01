@@ -1145,6 +1145,15 @@ integer integer::operator*(const integer& that)const
 
 integer integer::operator/(const integer& that)const
 {
+	int ql = (int)num.size() - (int)that.num.size() + 1;
+	if (ql >= 28 && 10 * ql < 7 * (int)that.num.size() && (int)that.num.size() > ql + 2)
+	{
+		view av(*this), bv(that);
+		av.sign = bv.sign = 1;
+		integer q = shortquotient(av, bv);
+		q.sign = sign * that.sign;
+		return q;
+	}
 	integer r;
 	return divide(*this, that, r);
 }
@@ -1880,17 +1889,17 @@ void mul_mod_basemadd1core(ll* x, ll* y, int istart, int mlog2)
 // Returns a signed representative: sign = a.sign * b.sign, and the magnitude is
 // (|a| * |b|) mod (Base^m+1) in the canonical [0, Base^m] form.
 // a and b are already reduced inputs, so their lengths must be <= m.
-integer mul_mod_basemadd1core(const integer::view& a, const integer::view& b, int mlog2)
+integer mul_mod_basemadd1(const integer::view& a, const integer::view& b, int mlog2)
 {
     if (mlog2 < 1 || mlog2 > log2lenmax - 1)
     {
-        std::fputs("mul_mod_basemadd1core mlog2", stdout);
+        std::fputs("mul_mod_basemadd1 mlog2", stdout);
         exit(0);
     }
     const int m = 1 << mlog2;
     if (a.len <= 0 || b.len <= 0 || a.len > m || b.len > m)
     {
-        std::fputs("mul_mod_basemadd1core len", stdout);
+        std::fputs("mul_mod_basemadd1 len", stdout);
         exit(0);
     }
 
@@ -1962,7 +1971,7 @@ integer mul_underm(const integer::view& a, const integer::view& b,
 
     // The wrapper checks a.len, b.len <= m.  The decomposition below assumes
     // a nonnegative product (a.sign and b.sign have the same sign).
-    integer r = mul_mod_basemadd1core(a, b, mlog2);
+    integer r = mul_mod_basemadd1(a, b, mlog2);
 
     // sum = r + ref; both are < Base^m+1, so sum < 2*(Base^m+1).
     std::vector<ll> sum(m + 2, 0);
@@ -2110,10 +2119,14 @@ integer mul_known_high_ref(const integer::view& a, const integer::view& b,
 integer integer::reciprocal(const view& n,int l)
 {
 	l++;
+	view vn = n;
+	int z = 0;
+	while (z < vn.len - 2 && vn.ptr[z] == 0) { z++; }
+	if (z > 0 && z < l) { vn = view(n, z); l -= z; }
 	int k = 1;
-	int t = n.len + k;
+	int t = vn.len + k;
 	int b;
-	integer tmp,xt = div_native<1>(integer(1).shift(3), view(n.ptr, n.len - 2, n.len - 1, n.sign), tmp);
+	integer tmp,xt = div_native<1>(integer(1).shift(3), view(vn.ptr, vn.len - 2, vn.len - 1, vn.sign), tmp);
 	std::vector<int>xtsize;
 	int k1 = l - xt.num.size() + 1; k1 += ((k1 & 1) == 0);
 	while (k1 > 5) { k1 = k1 / 2 + 1; k1 += ((k1 & 1) == 0); xtsize.push_back(k1); }
@@ -2127,7 +2140,7 @@ integer integer::reciprocal(const view& n,int l)
 		// Expand the second shiftmul so that its b offset is known before the
 		// product.  The product T = (n>>b1)*(tmp>>b2) satisfies
 		// T >> (t-b) ~= xt; use that known high part with mul_known_high.
-		const int b1 = std::max(0, n.len - need);
+		const int b1 = std::max(0, vn.len - need);
 		const int b2 = std::max(0, (int)tmp.num.size() - need);
 		b += b1 + b2;
 		const int m = t - b;
@@ -2136,7 +2149,7 @@ integer integer::reciprocal(const view& n,int l)
 			std::fputs("reciprocal m", stdout);
 			exit(0);
 		}
-		view nshift(n, b1);
+		view nshift(vn, b1);
 		view tshift(tmp, b2);
 		tmp = mul_known_high_ref(nshift, tshift, view(xt), m, need);
 
@@ -2308,17 +2321,16 @@ integer integer::shiftpow(const integer& x, int n, int need, int& b)
 	}
 	return ans;
 }
-integer integer::div_newton(const view& a, const view& b, integer& r,int bzero,bool eps)//bzero,eps是浮点补丁,bzero复用为wantqflag
+integer integer::div_newton(const view& a, const view& b, integer& r,bool wantq,bool eps)//wantq,eps
 {
-	bool wantq=bzero<0||eps;
-	if(bzero<0){bzero=0;}
-	int la = a.len, lb = b.len+bzero;
+	wantq = wantq || eps;
+	int la = a.len, lb = b.len;
 	int n =std::min(24.0, la*1.0 / lb+1.5);
 	int l = (la - lb) / n + 3,l0=(la - lb) / (n+1) + 3;
 	while (l >= 512) { l >>= 1;l0>>=1;}
 	if(l>255&&l0<256){n++;}
 	l = (la - lb) / n + lb + 2;
-	integer xt=reciprocal(b,l-bzero);xt.addsmall(-xt.sign);
+	integer xt=reciprocal(b,l);xt.addsmall(-xt.sign);
 	if(r.num.data()!=a.ptr||r.num.size()!=a.len){r=a;}
 	integer q; 
 	if(wantq){q.num.assign(la - lb + 1, 0);}
@@ -2346,13 +2358,12 @@ integer integer::div_newton(const view& a, const view& b, integer& r,int bzero,b
 		integer now = karamul(pview,b);
         bview=lastview,db=lasty;
         lastview=lastviewtmp,lasty=lastytmp;
-		if (abssub(r.num.data() + start+bzero, std::min(l, lr)-bzero, now.num.data(), now.num.size()) < 0) { std::fputs("div_newton1", stdout); exit(0); }
+		if (abssub(r.num.data() + start, std::min(l, lr), now.num.data(), now.num.size()) < 0) { std::fputs("div_newton1", stdout); exit(0); }
 		if(wantq){q.shiftadd(pview, start);}
 		while (!r.num.back() && r.num.size() > 1) { r.num.pop_back(); }
 	}
     if(n>1){endcatch();if(bview.sign>0){delete[]db;}}
 	if (r.num.size() > lb + 4) { std::fputs("div_newton2", stdout); exit(0); }
-	if(bzero>0){r.div2pow(bzero*Blen);}
 	if(wantq)
 	{
 		q.shiftadd(div_native<1>(r, b, r), 0);
@@ -2408,19 +2419,37 @@ integer integer::divide(const view& a, const view& b, integer& r, bool wantq)
         {
             if (qlen >= 1024)
             {
-                if (wantq) return div_newton(a, b, r, -1);
-                else       return div_newton(a, b, r);
+                return div_newton(a, b, r, wantq);
             }
             if (qlen >= 28) { return div_bz(a, b, r); }
         }
         else if (qlen > 80)
         {
-            if (wantq) return div_newton(a, b, r, -1);
-            else       return div_newton(a, b, r);
+            return div_newton(a, b, r, wantq);
         }
     }
     if (wantq) { return div_native<true>(a, b, r); }
     else       { return div_native<false>(a, b, r); }
+}
+
+integer integer::shortquotient(const view& a, const view& b)
+{
+	int ql = a.len - b.len + 1;
+	int t = b.len - (ql + 2);
+	view ahi(a, t - 1), bhi(b, t);
+	integer rem;
+	integer Q = divide(ahi, bhi, rem);
+	integer q = Q;
+	q.div2pow(Blen);
+	ll frac = Q.num[0];
+	if (frac >= 10 && frac <= Base - 10) { return q; }
+	//高部分已经减去 q*bhi*base^t，只需再减去 q*b0；若余数为负则商偏大 1
+	integer high = rem + karamul(bhi, view(&frac, 0, 0, 1));
+	integer R = high.shift(t - 1);
+	if (t > 1) { R = R + integer(view(a.ptr, 0, t - 2, 1)); }
+	integer low = karamul(view(q), view(b.ptr, 0, t - 1, 1));
+	if (!R.absbigger(low, 1)) { q.addsmall(-1); }
+	return q;
 }
 
 integer integer::mod_positive(const integer& b)const
@@ -3107,7 +3136,7 @@ integer mont::out(const integer& x)
 			u.num.assign(2*m,0);
 			for(int i=0;i<m;i++){u.num[i]=(i<(int)b.num.size())?b.num[i]:0;}
 
-			integer r=mul_mod_basemadd1core(integer::view(p),tmpview,Mlog2);
+			integer r=mul_mod_basemadd1(integer::view(p),tmpview,Mlog2);
 			b.num.resize(M+1,0);
 			r.num.resize(M+1,0);
 			integer::transform2_fermat<false,true>(b.num.data(),r.num.data(),M);
@@ -4769,7 +4798,7 @@ integer floatb::divide_core(const integer::view& a, const integer::view& b,int l
 {
 	if(a.len+azero!=b.len+bzero||l>b.len+bzero){std::fputs("divide_core", stdout);exit(0);}
 	if(a.ptr[a.len-1]==0){return 0;}
-	if(l>50&&b.len>50&&(b.len+bzero>400))
+	if((l>400&&b.len>8)||(l>192&&b.len>13)||(l>104&&b.len>24)||(l>96&&b.len>27))
 	{
 		int n=azero+l;
 		if(n>bzero)
@@ -4779,13 +4808,14 @@ integer floatb::divide_core(const integer::view& a, const integer::view& b,int l
 			floatbtmp.num.assign(n,0);
 			for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
 			floatbtmp.sign=a.sign;
-			return integer::div_newton(floatbtmp,b,floatbtmp,0,1);
+			return integer::div_newton(floatbtmp,b,floatbtmp,true,true);
 		}
 		else
 		{
+			//a*base^n/(b*base^bzero)=(a/base^(bzero-n))/b,先截断低位再除b不改变整数商
 			bzero-=n;
-			floatbtmp=a;
-			return integer::div_newton(floatbtmp,b,floatbtmp,bzero,1);
+			floatbtmp=integer::view(a,bzero);
+			return integer::div_newton(floatbtmp,b,floatbtmp,true,true);
 		}
 	}
 	else
