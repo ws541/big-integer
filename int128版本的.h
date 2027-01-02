@@ -33,8 +33,8 @@ g++ -O2 a.cpp -L. -lintegerb -o a.exe
 #include <cstdlib>
 #include <new>
 //#include<iostream>
-#define shulun 0
-#define fudian 0
+#define shulun 2
+#define fudian 2
 typedef long long ll;
 typedef unsigned long long ull;
 typedef __int128 i128;
@@ -226,7 +226,7 @@ public:
     integer isqrt(bool floor = 1) const;
     integer root(int m, bool floor = 1,int zero=0) const;
     static integer shiftpow(const integer& x, int n, int need, int& b);
-    static integer div_newton(const view& a, const view& b, integer& r,bool wantq=0,bool eps=0);
+    static integer div_newton(const view& a, const view& b, integer& r,int mod=0);
     static integer div_bz(const view& a, const view& b, integer& r);
     static integer divide(const view& a, const view& b, integer& r,bool wantq=1);
     integer mod_positive(const integer& b) const;

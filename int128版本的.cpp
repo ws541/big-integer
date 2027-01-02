@@ -1145,14 +1145,25 @@ integer integer::operator*(const integer& that)const
 
 integer integer::operator/(const integer& that)const
 {
-	int ql = (int)num.size() - (int)that.num.size() + 1;
-	if (ql >= 28 && 10 * ql < 7 * (int)that.num.size() && (int)that.num.size() > ql + 2)
+	int la = (int)num.size(), lb = (int)that.num.size();
+	int ql = la - lb + 1;
+	if (ql >= 28 && 10 * ql < 7 * lb && lb > ql + 2)
 	{
 		view av(*this), bv(that);
 		av.sign = bv.sign = 1;
 		integer q = shortquotient(av, bv);
 		q.sign = sign * that.sign;
 		return q;
+	}
+	if (la >= lb && lb > 20)
+	{
+		float f = (float)la / lb;
+		int qlen = la - lb;
+		if ((f < 2.6f && qlen >= 1024) || (f >= 2.6f && qlen > 80))
+		{
+			integer r;
+			return div_newton(*this, that, r, 1);
+		}
 	}
 	integer r;
 	return divide(*this, that, r);
@@ -2321,9 +2332,10 @@ integer integer::shiftpow(const integer& x, int n, int need, int& b)
 	}
 	return ans;
 }
-integer integer::div_newton(const view& a, const view& b, integer& r,bool wantq,bool eps)//wantq,eps
+integer integer::div_newton(const view& a, const view& b, integer& r,int mod)
 {
-	wantq = wantq || eps;
+	const bool wantq = (mod != 2);
+	const bool eps = (mod == 3);
 	int la = a.len, lb = b.len;
 	int n =std::min(24.0, la*1.0 / lb+1.5);
 	int l = (la - lb) / n + 3,l0=(la - lb) / (n+1) + 3;
@@ -2338,19 +2350,31 @@ integer integer::div_newton(const view& a, const view& b, integer& r,bool wantq,
     if(n>1){trycatch();bview.sign=0;}
 	for (int i = 0; i < n && r.num.size() > lb + 4; i++) {
 		int lr = r.num.size(), start = lr - l;
+		const bool mode1start = (mod == 1 && start < 0);
 		if (start < 0) { start = 0; }
 		view cutview(r.num.data(), start, lr - 1, r.sign);
 		int need = cutview.len - lb + 2, shift = 0;
         if(lastview.sign>0&&need<lastview.len&&need*1.3>lastview.len){need=lastview.len;}
+		if(mode1start){need++;}
 		integer p = shiftmul(cutview,xt, need, shift);
 		view pview(p, l - shift);
-		if(start==0&&eps)
+		if(start==0&&(eps||mode1start))
 		{
-			q.shiftadd(pview,0);
-			if(n>1){endcatch();if(bview.sign>0){delete[]db;}}
-			while (q.num.size() > 1 && q.num.back() == 0) { q.num.pop_back(); }
-			q.sign = a.sign * b.sign;
-			return q;
+			bool fast = eps;
+			if(mode1start)
+			{
+				int fracpos = l - shift - 1;
+				fast = fracpos >= 0 && fracpos < (int)p.num.size()
+					&& p.num[fracpos] >= 100 && p.num[fracpos] <= Base - 100;
+			}
+			if(fast)
+			{
+				q.shiftadd(pview, start);
+				if(n>1){endcatch();if(bview.sign>0){delete[]db;}}
+				while (q.num.size() > 1 && q.num.back() == 0) { q.num.pop_back(); }
+				q.sign = a.sign * b.sign;
+				return q;
+			}
 		}
         view lastviewtmp;double*lastytmp;
         lastviewtmp=lastview,lastytmp=lasty;
@@ -2419,13 +2443,13 @@ integer integer::divide(const view& a, const view& b, integer& r, bool wantq)
         {
             if (qlen >= 1024)
             {
-                return div_newton(a, b, r, wantq);
+                return div_newton(a, b, r, wantq ? 0 : 2);
             }
             if (qlen >= 28) { return div_bz(a, b, r); }
         }
         else if (qlen > 80)
         {
-            return div_newton(a, b, r, wantq);
+            return div_newton(a, b, r, wantq ? 0 : 2);
         }
     }
     if (wantq) { return div_native<true>(a, b, r); }
@@ -2792,14 +2816,16 @@ while (kb) { b.num.push_back((ll)(kb & Bmask)); kb >>= Blen; }
 b.sign *= (D > 0 ? 1 : -1);
 a.sign = -b.sign;
 };
-if (d) {shift2(*a, *b, (i128)A, (i128)B, (i128)C, (i128)D), shift2(*c, *d, (i128)A, (i128)B, (i128)C, (i128)D);}
+if (a) {shift2(*a, *b, (i128)A, (i128)B, (i128)C, (i128)D);}
+if (c) {shift2(*c, *d, (i128)A, (i128)B, (i128)C, (i128)D);}
 }
 return B != 0;
 }
 
 bool lehmer(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d)
 {
-if (d) { a->sign *= x.sign; c->sign *= x.sign; b->sign *= y.sign; d->sign *= y.sign;}
+if (a) { a->sign *= x.sign; b->sign *= y.sign; }
+if (c) { c->sign *= x.sign; d->sign *= y.sign; }
 x.sign = y.sign = 1;
 i128 xh0,yh0;
 ll xhll,yhll;
@@ -2891,17 +2917,30 @@ void hgcd(integer& x, integer& y, integer* a, integer* b, integer* c, integer* d
 	if (m < 80)
 	{
 		if constexpr(!flag){std::fputs("hgcd:small  dont in loop", stdout);exit(0);}
+		integer x0 = x, y0 = y;
 		while (y.num.back() && y.num.size() >= m)
 		{
 			int l = y.num.size();
-			if (!(l > m && x.num.size() < l + 2 && lehmer(x, y, a, b, c, d)))
+			if (!(l > m && x.num.size() < l + 2 && lehmer(x, y, a, b, nullptr, nullptr)))
 			{
 				integer q = integer::divide(x, y, x);
 				gcdshift(*a, *b, q);
-				gcdshift(*c, *d, q);
 				std::swap(x, y);
 			}
-		}return;
+		}
+		if (c && d)
+		{
+			if (y0.num.back())
+			{
+				integer rem;
+				*c = integer::divide(x - *a * x0, y0, rem);
+				if (!rem.num.empty() && rem.num.back()) { std::fputs("hgcd1", stdout); exit(0); }
+				*d = integer::divide(y - *b * x0, y0, rem);
+				if (!rem.num.empty() && rem.num.back()) { std::fputs("hgcd2", stdout); exit(0); }
+			}
+			else { *c = 0, *d = 1; }
+		}
+		return;
 	}
 	else if (y.num.size() - 1 < m) { return; }
 	integer A(1), B(0), C(0), D(1), xn,yn;
@@ -2943,7 +2982,7 @@ integer gcd(const integer& m, const integer& n)
 	if (y.absbigger(x, 0)) { std::swap(x, y); }
 	while (y.num.back())
 	{
-		while (y.num.size() > 700 && 10 * y.num.size() > 9 * x.num.size())
+		while (y.num.size() > 768 && 10 * y.num.size() > 9 * x.num.size())
 		{
 			hgcd<0>(x, y,0,0,0,0);
 		}
@@ -2965,41 +3004,43 @@ integer euclid(const integer& m, const integer& n, integer& a, integer& c)
 	integer x(m), y(n);
 	bool change = 0;
 	if (y.absbigger(x, 0)) { std::swap(x, y); change = 1; }
-	a = 1, c = 0;
-	integer b(0), d(1);
-	const bool big = y.num.size() > 400;
-	while (y.num.size() > 400)
+	a = 1;
+	integer b(0);
+	while (y.num.size() > 224)
 	{
 		while (10 * y.num.size() > 9 * x.num.size())
 		{
 			integer A(1), B(0), C(0), D(1);
 			hgcd<1>(x, y, &A, &B, &C, &D);
-			gcdshift2(a, b, c, d, A, B, C, D);
+			integer u = a;
+			a = u * A + b * C;
+			b = u * B + b * D;
 		}
-		if (y.num.size() > 400)
+		if (y.num.size() > 224)
 		{
-			integer q=integer::divide(x,y,x);
+			integer q = integer::divide(x, y, x);
 			gcdshift(a, b, q);
-			gcdshift(c, d, q);
 			std::swap(x, y);
 		}
 	}
-	if (y.num.back())
+	while (y.num.back())
 	{
-		integer A(1), B(0), C(0), D(1);
-		while (y.num.back())
+		if (!(x.num.size() < y.num.size() + 2 && lehmer(x, y, &a, &b, nullptr, nullptr)))
 		{
-			if (!(x.num.size() < y.num.size() + 2 && lehmer(x, y, &A, &B, &C, &D)))
-			{
-				integer q=integer::divide(x,y,x);
-				gcdshift(A, B, q);
-				gcdshift(C, D, q);
-				std::swap(x, y);
-			}
+			integer q = integer::divide(x, y, x);
+			gcdshift(a, b, q);
+			std::swap(x, y);
 		}
-		if (big) { a = a * A + b * C, c = c * A + d * C; }
-		else { std::swap(a, A), std::swap(c, C); }
 	}
+	const integer& x0 = change ? n : m;
+	const integer& y0 = change ? m : n;
+	if (y0.num.back())
+	{
+		integer rem;
+		c = integer::divide(x - a * x0, y0, rem);
+		if (!rem.num.empty() && rem.num.back()) { std::fputs("euclid1", stdout); exit(0); }
+	}
+	else { c = 0; }
 	if (x.sign == -1)
 	{
 		x.sign = 1;
@@ -3511,6 +3552,61 @@ bool lucas(const integer& x)
 		}
 		t += 2; s = -s;
 	}
+	mont mq; mq.p = x; mq.init();
+	integer one = mq.f;
+	integer k = x + 1;
+	int disc = t * s;
+	int qpar = (1 - disc) / 4;
+	integer q0 = mq.in(qpar);
+	integer v = one;
+	integer qk = q0;
+	integer w = mq.sub(one, mq.add(qk, qk));
+	ll top = k.num.back();
+	int bits = ((int)k.num.size() - 1) * Blen;
+	while (top) { bits++; top >>= 1; }
+	for (int i = bits - 2; i > -1; i--)
+	{
+		integer x1 = mq.sub(mq.out(v * w), qk);
+		if ((k.num[i / Blen] >> (i % Blen)) & 1)
+		{
+			integer qnext = mq.out(qk * q0);
+			w = mq.sub(mq.out(w * w), mq.add(qnext, qnext));
+			qk = mq.out(qnext * qk);
+			v = x1;
+		}
+		else
+		{
+			v = mq.sub(mq.out(v * v), mq.add(qk, qk));
+			qk = mq.out(qk * qk);
+			w = x1;
+		}
+	}
+	return !mq.sub(mq.add(w, w), v).num.back();
+}
+
+/* 原 lucas 实现（保留）
+bool lucas(const integer& x)
+{
+	if (x.num.size() == 1 && x.num[0] == 2) { return 1; }
+	integer u;
+	if (x.num[0] % 2 == 0 ||
+		((inside(x.num[0] % 128, { 1, 9, 17, 25, 33, 41, 49, 57, 65, 73, 81, 89, 97, 105, 113, 121 }) &&
+		  ((u = x.isqrt(0)) * u).num == x.num))) {
+		return 0;
+	}
+	int t = 5, s = 1;
+	while (true)
+	{
+		int D = t * s;
+		int j = jacobi(D, x);
+		if (j == -1) break;
+		if (j == 0)
+		{
+			integer ad = D < 0 ? integer(-(ll)D) : integer((ll)D);
+			if (ad.absbigger(x, 0) || ad.num != x.num) return 0;
+		}
+		t += 2; s = -s;
+	}
 	std::vector<int>l = exponent(x + 1, 1);
 	mont q; q.p = x; q.init(); u = q.f;
 	integer v = u, d = q.in(t * s), qk = q.in((1 - t * s) / 4), q0 = qk, inv2 = q.in((x + 1) / 2);
@@ -3536,7 +3632,7 @@ bool lucas(const integer& x)
 	}
 	return !u.num.back();
 }
-
+*/
 bool isprime(const integer& x)
 {
 	if (x.absbigger(integer(341550071728321LL), 1)) { return miller(x, { 2,3 }) && lucas(x); }
@@ -4808,14 +4904,14 @@ integer floatb::divide_core(const integer::view& a, const integer::view& b,int l
 			floatbtmp.num.assign(n,0);
 			for(int i=0;i<a.len;i++){floatbtmp.num.push_back(a.ptr[i]);}
 			floatbtmp.sign=a.sign;
-			return integer::div_newton(floatbtmp,b,floatbtmp,true,true);
+			return integer::div_newton(floatbtmp,b,floatbtmp,3);
 		}
 		else
 		{
 			//a*base^n/(b*base^bzero)=(a/base^(bzero-n))/b,先截断低位再除b不改变整数商
 			bzero-=n;
 			floatbtmp=integer::view(a,bzero);
-			return integer::div_newton(floatbtmp,b,floatbtmp,true,true);
+			return integer::div_newton(floatbtmp,b,floatbtmp,3);
 		}
 	}
 	else
